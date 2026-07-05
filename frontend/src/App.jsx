@@ -2,7 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import HomePage from "./pages/HomePage";
 
 import ProblemsPage from "./pages/ProblemsPage";
-import { useUser } from "@clerk/react";
+import { useUser } from "@clerk/clerk-react";
 import { Toaster } from "react-hot-toast";
 
 const App = () => {
@@ -23,4 +23,4 @@ const App = () => {
   );
 };
 
-export default App; 
+export default App;
