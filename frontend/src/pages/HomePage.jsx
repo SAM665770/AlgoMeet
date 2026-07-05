@@ -292,13 +292,13 @@ function HomePage() {
 
               {/* Controls */}
               <div className="flex items-center justify-center gap-3 py-3 border-t border-white/5">
-                <button className="size-9 rounded-full bg-white/10 hover:bg-white/15 flex items-center justify-center text-white/80 hover:scale-105">
+                <button aria-label="Toggle microphone" className="size-9 rounded-full bg-white/10 hover:bg-white/15 flex items-center justify-center text-white/80 hover:scale-105">
                   <MicIcon className="size-4" />
                 </button>
-                <button className="size-9 rounded-full bg-white/10 hover:bg-white/15 flex items-center justify-center text-white/80 hover:scale-105">
+                <button aria-label="Toggle video" className="size-9 rounded-full bg-white/10 hover:bg-white/15 flex items-center justify-center text-white/80 hover:scale-105">
                   <VideoIcon className="size-4" />
                 </button>
-                <button className="size-9 rounded-full bg-[#E5484D] hover:bg-[#E5484D]/90 hover:scale-105 flex items-center justify-center text-white">
+                <button aria-label="End call" className="size-9 rounded-full bg-[`#E5484D`] hover:bg-[`#E5484D`]/90 hover:scale-105 flex items-center justify-center text-white">
                   <PhoneIcon className="size-4 rotate-135" />
                 </button>
               </div>
