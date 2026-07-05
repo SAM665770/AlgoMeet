@@ -78,7 +78,6 @@ This approach completely eliminated the race condition and made the joining proc
 
 This experience taught me the importance of considering concurrency early when working with shared resources. Using atomic operations significantly improved the reliability of the session management system.
 
-
 # Why I Chose TanStack Query for AlgoMeet
 
 One of the key libraries I decided to use in the frontend of **AlgoMeet** is **TanStack Query** (formerly known as **React Query**).
@@ -159,12 +158,9 @@ No more repeating loading/error states across:
 
 ## 🔄 Automatic Background Synchronization
 
-When a candidate joins a session or the host ends it, other tabs/windows automatically receive fresh data thanks to:
+When a candidate joins a session or the host ends it, the active tab can refetch fresh data through query invalidation and focus-based revalidation.
 
-- `refetchOnWindowFocus`
-- Query invalidation
-
----
+If cross-tab sync is required, note that TanStack Query's experimental `broadcastQueryClient` plugin handles browser-tab/window syncing.---
 
 ## 💾 Built-in Caching & Deduplication
 

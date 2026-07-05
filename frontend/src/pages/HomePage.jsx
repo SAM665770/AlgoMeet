@@ -28,24 +28,25 @@ function HomePage() {
       <nav className="bg-[#0B0D12]/80 backdrop-blur-md border-b border-white/5 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link to={"/"} className="flex items-center gap-3">
-            <div className="size-9 rounded-lg bg-[#6C6FF7] flex items-center justify-center">
-              <MessageCircleCode className="size-5 text-white" />
+            <div className="size-9 rounded-lg flex items-center justify-center">
+              <MessageCircleCode className="size-10 text-white" />
             </div>
+
             <div className="flex flex-col leading-none">
               <span
                 style={display}
-                className="font-bold text-lg tracking-tight text-white"
+                className="font-bold text-2xl tracking-tight text-white"
               >
                 AlgoMeet
               </span>
-              <span className="text-[11px] text-white/40 font-medium">
+              <span className="text-[13px] text-white/40 font-medium">
                 Code Together
               </span>
             </div>
           </Link>
 
           <SignInButton mode="modal">
-            <Button className="rounded-lg bg-white text-[#0B0D12] hover:bg-white/90 gap-2 px-5">
+            <Button className="rounded-lg bg-white text-foreground hover:bg-white/90 gap-2 px-5">
               Get Started
               <ArrowRightIcon className="size-4" />
             </Button>
@@ -108,7 +109,7 @@ function HomePage() {
                 variant="outline"
                 className="h-12 rounded-lg border-white/15 text-foreground hover:bg-background/90 px-6 gap-2 text-base font-medium"
               >
-                <VideoIcon className="size-4" />
+                <VideoIcon className="size-5" />
                 Watch Demo
               </Button>
             </div>
@@ -143,7 +144,6 @@ function HomePage() {
                 ))}
               </CardContent>
             </Card> */}
-
           </div>
 
           {/* RIGHT — Interview Room mockup */}
