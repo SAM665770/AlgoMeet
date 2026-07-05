@@ -77,3 +77,162 @@ This approach completely eliminated the race condition and made the joining proc
 **Key Learning**
 
 This experience taught me the importance of considering concurrency early when working with shared resources. Using atomic operations significantly improved the reliability of the session management system.
+
+# Why I Chose TanStack Query for AlgoMeet
+
+One of the key libraries I decided to use in the frontend of **AlgoMeet** is **TanStack Query** (formerly known as **React Query**).
+
+The main reason I chose it is because it makes **data fetching, caching, synchronization, and background updates** much simpler and more powerful compared to writing everything manually with `useState` and `useEffect`.
+
+## The Problem with Manual Data Fetching
+
+In a typical beginner approach, whenever I needed to fetch data—for example, the list of active interview sessions or past sessions on the dashboard—I would have to manually manage several things:
+
+- A state for the fetched data
+- A loading state to show spinners
+- An error state
+- A `useEffect` to trigger the fetch
+
+That quickly becomes **15–20 lines of repetitive code for every API call**.
+
+On top of that, I would have to write extra logic myself for things like:
+
+- Retrying failed requests
+- Refetching data when the user returns to the tab
+- Keeping the data fresh without forcing a page refresh
+
+## Why TanStack Query?
+
+TanStack Query solves all of this elegantly.
+
+It provides a simple `useQuery` hook that handles:
+
+- Loading state
+- Error state
+- Data state
+
+automatically.
+
+I just pass it a function that fetches the data, and it takes care of the rest.
+
+It also provides several powerful built-in features such as:
+
+- Automatic background refetching
+- Intelligent caching
+- Stale-while-revalidate
+- Window focus refetching
+
+This means that when a user switches tabs and comes back, they automatically get the latest data without any extra work from me.
+
+---
+
+# How I Used TanStack Query in AlgoMeet
+
+In **AlgoMeet**, TanStack Query was especially useful for:
+
+- Fetching and keeping active interview sessions up to date on the dashboard
+- Managing session details during live interviews
+- Handling mutations (such as joining or ending a session) using `useMutation`
+
+Overall, using TanStack Query helped me:
+
+- Write cleaner and more maintainable code
+- Reduce bugs related to data synchronization
+- Improve the user experience with automatic background updates
+
+Most importantly, it allowed me to focus on building the core interview features instead of managing low-level data fetching logic.
+
+---
+
+# Key Benefits That Mattered for AlgoMeet
+
+## 🚀 Massive Reduction in Boilerplate
+
+No more repeating loading/error states across:
+
+- Dashboard
+- Problems page
+- Session pages
+
+---
+
+## 🔄 Automatic Background Synchronization
+
+When a candidate joins a session or the host ends it, the active tab can refetch fresh data through query invalidation and focus-based revalidation.
+
+If cross-tab sync is required, note that TanStack Query's experimental `broadcastQueryClient` plugin handles browser-tab/window syncing.---
+
+## 💾 Built-in Caching & Deduplication
+
+Multiple components requesting the same session data automatically share the cache.
+
+This avoids unnecessary API requests and improves performance.
+
+---
+
+## ⚡ Optimistic Updates & Mutations
+
+Using:
+
+- `useMutation`
+- `queryClient.invalidateQueries()`
+- `queryClient.setQueryData()`
+
+provides instant UI feedback while keeping the cache synchronized.
+
+---
+
+## 🛠 Excellent DevTools
+
+The **TanStack Query Devtools** were invaluable during development.
+
+They helped inspect:
+
+- Cache state
+- Query lifecycle
+- Stale data
+- Refetch behavior
+
+which made debugging significantly easier.
+
+---
+
+## 🔗 Seamless Integration with Our Stack
+
+TanStack Query works perfectly alongside:
+
+- Axios for API calls
+- Clerk Authentication
+- Cookie-based sessions using `withCredentials`
+
+It integrated smoothly into the overall frontend architecture.
+
+---
+
+# Final Architecture
+
+In the final architecture, I wrapped the entire application with `QueryClientProvider`.
+
+I also created reusable custom hooks such as:
+
+- `useActiveSessions`
+- `useSessionById`
+- `useProblems`
+
+This made data fetching throughout the application extremely clean, reusable, and maintainable.
+
+---
+
+# Would I Choose It Again?
+
+**100% yes.**
+
+For any data-heavy React application—especially one involving real-time collaboration like **AlgoMeet**—TanStack Query is one of the highest-ROI libraries you can add.
+
+It allowed us to spend our time building the features that actually matter:
+
+- 🎥 Video calls with Stream
+- 💻 VS Code-powered collaborative editor
+- 💬 Live chat
+
+instead of fighting complex state management and manual data fetching.
