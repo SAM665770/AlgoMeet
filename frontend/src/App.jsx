@@ -17,8 +17,8 @@ const App = () => {
       <Routes>
         <Route
           path="/"
-          element={!isSignedIn ? <HomePage /> : <Navigate to={"/dashbaord"} />}
-        />
+          element={!isSignedIn ? <HomePage /> : <Navigate to={"/dashboard"} />}
+        />{" "}
         <Route
           path="/dashboard"
           element={isSignedIn ? <DashboardPage /> : <Navigate to={"/"} />}
