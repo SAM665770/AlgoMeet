@@ -17,40 +17,45 @@ import {
 import { SignInButton } from "@clerk/clerk-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import ThemeToggle from "@/components/ThemeToggle";
 
 const display = { fontFamily: "'Space Grotesk', sans-serif" };
 const mono = { fontFamily: "'JetBrains Mono', monospace" };
 
 function HomePage() {
   return (
-    <div className="bg-[#0B0D12] text-white/90 min-h-screen">
+    <div className="bg-background text-foreground min-h-screen">
       {/* NAVBAR */}
-      <nav className="bg-[#0B0D12]/80 backdrop-blur-md border-b border-white/5 sticky top-0 z-50">
+      <nav className="bg-background/80 backdrop-blur-md border-b border-border sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link to={"/"} className="flex items-center gap-3">
             <div className="size-9 rounded-lg flex items-center justify-center">
-              <MessageCircleCode className="size-10 text-white" />
+              <MessageCircleCode className="size-10 text-foreground" />
             </div>
 
             <div className="flex flex-col leading-none">
               <span
                 style={display}
-                className="font-bold text-2xl tracking-tight text-white"
+                className="font-bold text-2xl tracking-tight text-foreground"
               >
                 AlgoMeet
               </span>
-              <span className="text-[13px] text-white/40 font-medium">
+              <span className="text-[13px] text-muted-foreground font-medium">
                 Code Together
               </span>
             </div>
           </Link>
 
-          <SignInButton mode="modal">
-            <Button className="rounded-lg bg-white text-foreground hover:bg-white/90 gap-2 px-5">
-              Get Started
-              <ArrowRightIcon className="size-4" />
-            </Button>
-          </SignInButton>
+          <div className="flex gap-4 justify-center items-center">
+            <SignInButton mode="modal">
+              <Button className="rounded-lg gap-2 px-5 text-foreground">
+                Get Started
+                <ArrowRightIcon className="size-4" />
+              </Button>
+            </SignInButton>
+
+            <ThemeToggle />
+          </div>
         </div>
       </nav>
 
@@ -59,26 +64,26 @@ function HomePage() {
         <div className="grid lg:grid-cols-2 gap-16 items-center">
           {/* LEFT */}
           <div className="space-y-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#6C6FF7]/30 bg-[#6C6FF7]/12 px-3.5 py-1.5">
+            <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1.5">
               <span className="relative flex size-2">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-[#8B8FF8] opacity-75 animate-ping" />
-                <span className="relative inline-flex rounded-full size-2 bg-[#8B8FF8]" />
+                <span className="absolute inline-flex h-full w-full rounded-full bg-primary opacity-75 animate-ping" />
+                <span className="relative inline-flex rounded-full size-2 bg-primary" />
               </span>
-              <span className="text-xs font-semibold text-[#A5A8FA] tracking-wide">
+              <span className="text-xs font-semibold text-primary tracking-wide">
                 REAL-TIME COLLABORATION
               </span>
             </div>
 
             <h1
               style={display}
-              className="text-6xl leading-[1.05] font-bold tracking-tight text-white"
+              className="text-6xl leading-[1.05] font-bold tracking-tight text-foreground"
             >
               Code together,
               <br />
-              <span className="text-[#8B8FF8]">learn together.</span>
+              <span className="text-primary">learn together.</span>
             </h1>
 
-            <p className="text-lg text-white/55 leading-relaxed max-w-lg">
+            <p className="text-lg text-muted-foreground leading-relaxed max-w-lg">
               The platform for collaborative coding interviews and pair
               programming. Connect face-to-face, code in real time, and walk
               into your next technical interview ready.
@@ -89,9 +94,9 @@ function HomePage() {
                 (label) => (
                   <div
                     key={label}
-                    className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm font-medium text-white/70"
+                    className="flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1.5 text-sm font-medium text-muted-foreground"
                   >
-                    <CheckIcon className="size-3.5 text-[#2DD4A7]" />
+                    <CheckIcon className="size-3.5 text-chart-1" />
                     {label}
                   </div>
                 ),
@@ -100,93 +105,64 @@ function HomePage() {
 
             <div className="flex flex-wrap gap-3 pt-1">
               <SignInButton mode="modal">
-                <Button className="h-12 rounded-lg bg-[#6C6FF7] hover:bg-[#6C6FF7]/90 text-white px-6 gap-2 text-base">
+                <Button className="h-12 rounded-lg px-6 gap-2 text-base text-foreground">
                   Start Coding Now
                   <ArrowRightIcon className="size-4" />
                 </Button>
               </SignInButton>
               <Button
                 variant="outline"
-                className="h-12 rounded-lg border-white/15 text-foreground hover:bg-background/90 px-6 gap-2 text-base font-medium"
+                className="h-12 rounded-lg px-6 gap-2 text-base font-medium"
               >
                 <VideoIcon className="size-5" />
                 Watch Demo
               </Button>
             </div>
-
-            {/* STATS */}
-            {/* <Card className="border-white/10 bg-white/3 shadow-none mt-2">
-              <CardContent className="flex divide-x divide-white/10 p-0">
-                {[
-                  { icon: UsersIcon, value: "10K+", label: "Active Users" },
-                  { icon: Code2Icon, value: "50K+", label: "Sessions" },
-                  { icon: ShieldIcon, value: "99.9%", label: "Uptime" },
-                ].map(({ icon: Icon, value, label }) => (
-                  <div
-                    key={label}
-                    className="flex-1 flex items-center gap-3 p-5"
-                  >
-                    <div className="size-9 rounded-full bg-[#6C6FF7]/15 flex items-center justify-center shrink-0">
-                      <Icon className="size-4 text-[#8B8FF8]" />
-                    </div>
-                    <div>
-                      <div
-                        style={display}
-                        className="text-xl font-bold leading-none text-white"
-                      >
-                        {value}
-                      </div>
-                      <div className="text-xs text-white/40 mt-0.5">
-                        {label}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </CardContent>
-            </Card> */}
           </div>
 
           {/* RIGHT — Interview Room mockup */}
           <div className="relative">
-            <div className="absolute -inset-6 bg-[#6C6FF7]/10 rounded-[2rem] -z-10" />
-            <div className="rounded-2xl bg-[#12141C] shadow-2xl shadow-black/50 border border-white/5 overflow-hidden">
+            <div className="absolute -inset-6 bg-primary/10 rounded-[2rem] -z-10" />
+            <div className="rounded-2xl bg-card shadow-2xl shadow-black/50 border border-border overflow-hidden">
               {/* Room header */}
-              <div className="flex items-center justify-between px-4 py-3 border-b border-white/5">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-border">
                 <div className="flex items-center gap-2">
                   <span className="relative flex size-2">
-                    <span className="absolute inline-flex h-full w-full rounded-full bg-[#17B897] opacity-75 animate-ping" />
-                    <span className="relative inline-flex rounded-full size-2 bg-[#17B897]" />
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-chart-2 opacity-75 animate-ping" />
+                    <span className="relative inline-flex rounded-full size-2 bg-chart-2" />
                   </span>
-                  <span className="text-sm font-medium text-white/90">
+                  <span className="text-sm font-medium text-foreground">
                     Interview Room
                   </span>
-                  <span className="text-xs text-white/40">
+                  <span className="text-xs text-muted-foreground">
                     · 2 participants
                   </span>
                 </div>
-                <div className="flex items-center gap-3 text-white/40 ">
-                  <UsersIcon className="size-4 hover:scale-110 hover:text-white" />
-                  <MessageSquareIcon className="size-4 hover:scale-110 hover:text-white" />
-                  <SettingsIcon className="size-4 hover:scale-110 hover:text-white" />
-                  <MoreVerticalIcon className="size-4 hover:scale-110 hover:text-white" />
+                <div className="flex items-center gap-3 text-muted-foreground">
+                  <UsersIcon className="size-4 hover:scale-110 hover:text-foreground" />
+                  <MessageSquareIcon className="size-4 hover:scale-110 hover:text-foreground" />
+                  <SettingsIcon className="size-4 hover:scale-110 hover:text-foreground" />
+                  <MoreVerticalIcon className="size-4 hover:scale-110 hover:text-foreground" />
                 </div>
               </div>
 
               <div className="grid grid-cols-[1fr_150px] gap-0">
                 {/* Editor */}
-                <div className="border-r border-white/5">
-                  <div className="flex items-center gap-2 px-3 py-2 border-b border-white/5 bg-white/2">
-                    <FileIcon className="size-3.5 text-white/40" />
-                    <span className="text-xs text-white/70" style={mono}>
+                <div className="border-r border-border">
+                  <div className="flex items-center gap-2 px-3 py-2 border-b border-border bg-muted/30">
+                    <FileIcon className="size-3.5 text-muted-foreground" />
+                    <span className="text-xs text-foreground/70" style={mono}>
                       main.py
                     </span>
                   </div>
                   <div
                     style={mono}
-                    className="text-[13px] leading-6 p-4 text-white/80"
+                    className="text-[13px] leading-6 p-4 text-foreground/80"
                   >
                     <div className="flex">
-                      <span className="text-white/25 w-5 select-none">1</span>
+                      <span className="text-muted-foreground w-5 select-none">
+                        1
+                      </span>
                       <span>
                         <span className="text-[#C792EA]">def</span>{" "}
                         <span className="text-[#82AAFF]">twoSum</span>(nums,
@@ -194,11 +170,15 @@ function HomePage() {
                       </span>
                     </div>
                     <div className="flex">
-                      <span className="text-white/25 w-5 select-none">2</span>
+                      <span className="text-muted-foreground w-5 select-none">
+                        2
+                      </span>
                       <span>&nbsp;&nbsp;seen = {"{}"}</span>
                     </div>
                     <div className="flex">
-                      <span className="text-white/25 w-5 select-none">3</span>
+                      <span className="text-muted-foreground w-5 select-none">
+                        3
+                      </span>
                       <span>
                         &nbsp;&nbsp;<span className="text-[#C792EA]">for</span>{" "}
                         i, num <span className="text-[#C792EA]">in</span>{" "}
@@ -206,13 +186,17 @@ function HomePage() {
                       </span>
                     </div>
                     <div className="flex">
-                      <span className="text-white/25 w-5 select-none">4</span>
+                      <span className="text-muted-foreground w-5 select-none">
+                        4
+                      </span>
                       <span>
                         &nbsp;&nbsp;&nbsp;&nbsp;complement = target - num
                       </span>
                     </div>
                     <div className="flex">
-                      <span className="text-white/25 w-5 select-none">5</span>
+                      <span className="text-muted-foreground w-5 select-none">
+                        5
+                      </span>
                       <span>
                         &nbsp;&nbsp;&nbsp;&nbsp;
                         <span className="text-[#C792EA]">
@@ -222,20 +206,26 @@ function HomePage() {
                       </span>
                     </div>
                     <div className="flex">
-                      <span className="text-white/25 w-5 select-none">6</span>
+                      <span className="text-muted-foreground w-5 select-none">
+                        6
+                      </span>
                       <span>
                         &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
                         <span className="text-[#C792EA]">return</span>{" "}
                         [seen[complement], i]
-                        <span className="inline-block w-1.75 h-3.5 bg-white/70 ml-1 animate-pulse align-middle" />
+                        <span className="inline-block w-1.75 h-3.5 bg-foreground/70 ml-1 animate-pulse align-middle" />
                       </span>
                     </div>
                     <div className="flex">
-                      <span className="text-white/25 w-5 select-none">7</span>
+                      <span className="text-muted-foreground w-5 select-none">
+                        7
+                      </span>
                       <span>&nbsp;&nbsp;&nbsp;&nbsp;seen[num] = i</span>
                     </div>
                     <div className="flex">
-                      <span className="text-white/25 w-5 select-none">8</span>
+                      <span className="text-muted-foreground w-5 select-none">
+                        8
+                      </span>
                       <span>
                         &nbsp;&nbsp;
                         <span className="text-[#C792EA]">return</span> []
@@ -243,11 +233,11 @@ function HomePage() {
                     </div>
                   </div>
                   <div
-                    className="flex items-center justify-between px-3 py-1.5 border-t border-white/5 text-[11px] text-white/35"
+                    className="flex items-center justify-between px-3 py-1.5 border-t border-border text-[11px] text-muted-foreground"
                     style={mono}
                   >
                     <span>Ln 6, Col 30 · Spaces: 4</span>
-                    <span className="flex items-center gap-1 text-[#17B897]">
+                    <span className="flex items-center gap-1 text-chart-2">
                       <CheckIcon className="size-3" /> Connected
                     </span>
                   </div>
@@ -291,14 +281,23 @@ function HomePage() {
               </div>
 
               {/* Controls */}
-              <div className="flex items-center justify-center gap-3 py-3 border-t border-white/5">
-                <button aria-label="Toggle microphone" className="size-9 rounded-full bg-white/10 hover:bg-white/15 flex items-center justify-center text-white/80 hover:scale-105">
+              <div className="flex items-center justify-center gap-3 py-3 border-t border-border">
+                <button
+                  aria-label="Toggle microphone"
+                  className="size-9 rounded-full bg-muted hover:bg-muted/80 flex items-center justify-center text-muted-foreground hover:scale-110"
+                >
                   <MicIcon className="size-4" />
                 </button>
-                <button aria-label="Toggle video" className="size-9 rounded-full bg-white/10 hover:bg-white/15 flex items-center justify-center text-white/80 hover:scale-105">
+                <button
+                  aria-label="Toggle video"
+                  className="size-9 rounded-full bg-muted hover:bg-muted/80 flex items-center justify-center text-muted-foreground hover:scale-110"
+                >
                   <VideoIcon className="size-4" />
                 </button>
-                <button aria-label="End call" className="size-9 rounded-full bg-[`#E5484D`] hover:bg-[`#E5484D`]/90 hover:scale-105 flex items-center justify-center text-white">
+                <button
+                  aria-label="End call"
+                  className="size-9 rounded-full bg-destructive hover:bg-destructive/90 hover:scale-110 flex items-center justify-center text-white"
+                >
                   <PhoneIcon className="size-4 rotate-135" />
                 </button>
               </div>
@@ -310,17 +309,16 @@ function HomePage() {
       {/* FEATURES */}
       <div className="max-w-7xl mx-auto px-6 py-20">
         <div className="text-center mb-14">
-          <span className="text-xs font-bold tracking-widest text-[#8B8FF8]">
+          <span className="text-xs font-bold tracking-widest text-primary">
             FEATURES
           </span>
           <h2
             style={display}
-            className="text-4xl font-bold tracking-tight mt-3 mb-3 text-white"
+            className="text-4xl font-bold tracking-tight mt-3 mb-3 text-foreground"
           >
-            Everything you need to{" "}
-            <span className="text-[#8B8FF8]">succeed</span>
+            Everything you need to <span className="text-primary">succeed</span>
           </h2>
-          <p className="text-white/50 max-w-xl mx-auto">
+          <p className="text-muted-foreground max-w-xl mx-auto">
             Powerful features designed to make your coding interviews seamless
             and productive.
           </p>
@@ -346,19 +344,21 @@ function HomePage() {
           ].map(({ icon: Icon, title, desc }) => (
             <Card
               key={title}
-              className="border-white/10 bg-white/3 shadow-none hover:bg-white/5 hover:-translate-y-0.5 transition-all duration-200"
+              className="border-border bg-card shadow-none hover:bg-muted/50 hover:-translate-y-0.5 transition-all duration-200"
             >
               <CardContent className="p-7">
-                <div className="size-11 rounded-xl bg-[#6C6FF7]/15 flex items-center justify-center mb-5">
-                  <Icon className="size-5 text-[#8B8FF8]" />
+                <div className="size-11 rounded-xl bg-primary/15 flex items-center justify-center mb-5">
+                  <Icon className="size-5 text-primary" />
                 </div>
                 <h3
                   style={display}
-                  className="text-lg font-semibold mb-2 text-white"
+                  className="text-lg font-semibold mb-2 text-foreground"
                 >
                   {title}
                 </h3>
-                <p className="text-white/55 text-sm leading-relaxed">{desc}</p>
+                <p className="text-muted-foreground text-sm leading-relaxed">
+                  {desc}
+                </p>
               </CardContent>
             </Card>
           ))}
