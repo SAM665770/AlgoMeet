@@ -73,6 +73,14 @@ function CodeEditorPanel({
           value={code}
           onChange={(value) => onCodeChange(value ?? "")}
           theme={theme === "dark" ? "vs-dark" : "light"}
+          // ! Monaco measures character widths once. If JetBrains Mono is still
+          // ! downloading, it measures the fallback font and the cursor drifts from
+          // ! where the text really goes; measure again when the font is ready
+          onMount={(_, monaco) => {
+            document.fonts
+              .load("15px 'JetBrains Mono'")
+              .then(() => monaco.editor.remeasureFonts());
+          }}
           options={{
             fontSize: 15,
             fontFamily: "'JetBrains Mono', monospace",
