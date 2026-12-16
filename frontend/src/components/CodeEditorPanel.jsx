@@ -52,7 +52,7 @@ function CodeEditorPanel({
           <Button
             size="sm"
             variant={onSubmit ? "outline" : "default"}
-            className="gap-2 text-foreground"
+            className="gap-2"
             disabled={isRunning || isSubmitting}
             onClick={onRunCode}
           >
@@ -73,7 +73,7 @@ function CodeEditorPanel({
           {onSubmit && (
             <Button
               size="sm"
-              className="gap-2 text-foreground"
+              className="gap-2"
               disabled={isRunning || isSubmitting}
               onClick={onSubmit}
             >

@@ -89,7 +89,7 @@ function ActiveSessions({ sessions, isLoading, isUserInSession }) {
                       Full
                     </Button>
                   ) : (
-                    <Button asChild size="sm" className="gap-2 text-foreground">
+                    <Button asChild size="sm" className="gap-2">
                       <Link to={`/session/${session._id}`}>
                         {mine ? "Rejoin" : "Join"}
                         <ArrowRightIcon className="size-4" />

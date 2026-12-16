@@ -47,7 +47,7 @@ function HomePage() {
 
           <div className="flex gap-4 justify-center items-center">
             <SignInButton mode="modal">
-              <Button className="rounded-lg gap-2 px-5 text-foreground">
+              <Button className="rounded-lg gap-2 px-5">
                 Get Started
                 <ArrowRightIcon className="size-4" />
               </Button>
@@ -104,7 +104,7 @@ function HomePage() {
 
             <div className="flex flex-wrap gap-3 pt-1">
               <SignInButton mode="modal">
-                <Button className="h-12 rounded-lg px-6 gap-2 text-base text-foreground">
+                <Button className="h-12 rounded-lg px-6 gap-2 text-base">
                   Start Coding Now
                   <ArrowRightIcon className="size-4" />
                 </Button>

@@ -10,6 +10,8 @@
 // - sample: shown to the candidate with input and expected output; the others
 //   are hidden and only reported as passed or failed
 
+import { MORE_PROBLEM_TESTS } from "./moreProblemTests.js";
+
 export const PROBLEM_TESTS = {
   "two-sum": {
     title: "Two Sum",
@@ -108,6 +110,7 @@ export const PROBLEM_TESTS = {
       { args: [[2, 3, 10, 5, 7, 8, 9]], expected: 36 },
     ],
   },
+  ...MORE_PROBLEM_TESTS,
 };
 
 // ? sessions store the problem's title, so look problems up by either

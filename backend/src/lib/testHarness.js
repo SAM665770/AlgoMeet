@@ -62,6 +62,12 @@ const javaLiteral = (type, value) => {
       return `new int[]{${value.join(",")}}`;
     case "char[]":
       return `new char[]{${value.map(javaChar).join(",")}}`;
+    case "String[]":
+      return `new String[]{${value.map((s) => JSON.stringify(s)).join(",")}}`;
+    case "int[][]":
+      return `new int[][]{${value.map((row) => `{${row.join(",")}}`).join(",")}}`;
+    case "char[][]":
+      return `new char[][]{${value.map((row) => `{${row.map(javaChar).join(",")}}`).join(",")}}`;
     default:
       throw new Error(`Unsupported Java type: ${type}`);
   }
@@ -102,6 +108,39 @@ const JAVA_JSON_HELPERS = `
     StringBuilder b = new StringBuilder("[");
     for (int i = 0; i < a.length; i++) { if (i > 0) b.append(','); b.append(q(String.valueOf(a[i]))); }
     return b.append(']').toString();
+  }
+  static String j(String[] a) {
+    if (a == null) return "null";
+    StringBuilder b = new StringBuilder("[");
+    for (int i = 0; i < a.length; i++) { if (i > 0) b.append(','); b.append(j(a[i])); }
+    return b.append(']').toString();
+  }
+  static String j(int[][] a) {
+    if (a == null) return "null";
+    StringBuilder b = new StringBuilder("[");
+    for (int i = 0; i < a.length; i++) { if (i > 0) b.append(','); b.append(j(a[i])); }
+    return b.append(']').toString();
+  }
+  static String j(char[][] a) {
+    if (a == null) return "null";
+    StringBuilder b = new StringBuilder("[");
+    for (int i = 0; i < a.length; i++) { if (i > 0) b.append(','); b.append(j(a[i])); }
+    return b.append(']').toString();
+  }
+  // ? lists (List<Integer>, List<String>, List<List<Integer>>, ...)
+  static String j(java.util.List<?> l) {
+    if (l == null) return "null";
+    StringBuilder b = new StringBuilder("[");
+    for (int i = 0; i < l.size(); i++) { if (i > 0) b.append(','); b.append(jo(l.get(i))); }
+    return b.append(']').toString();
+  }
+  static String jo(Object o) {
+    if (o == null) return "null";
+    if (o instanceof String) return q((String) o);
+    if (o instanceof Character) return q(String.valueOf(o));
+    if (o instanceof java.util.List) return j((java.util.List<?>) o);
+    if (o instanceof int[]) return j((int[]) o);
+    return String.valueOf(o);
   }`;
 
 const buildJava = (code, problem) => {
@@ -151,9 +190,24 @@ export const buildTestProgram = (language, code, problem) => {
   return { error: `Unsupported language: ${language}` };
 };
 
-// ? answers that may come in any order (Two Sum) are sorted before comparing
-const normalize = (value, problem) =>
-  problem.unordered && Array.isArray(value) ? [...value].sort((a, b) => a - b) : value;
+// ? answers that may come in any order are sorted before comparing:
+// ? unordered: true sorts the list (Two Sum); "deep" also sorts each inner list
+// ? (3Sum, Subsets, Group Anagrams)
+const byJson = (a, b) => {
+  const x = JSON.stringify(a);
+  const y = JSON.stringify(b);
+  return x < y ? -1 : x > y ? 1 : 0;
+};
+const sortedList = (list) =>
+  typeof list[0] === "number" ? [...list].sort((a, b) => a - b) : [...list].sort(byJson);
+
+const normalize = (value, problem) => {
+  if (!problem.unordered || !Array.isArray(value)) return value;
+  if (problem.unordered === "deep") {
+    return sortedList(value.map((item) => (Array.isArray(item) ? sortedList(item) : item)));
+  }
+  return sortedList(value);
+};
 
 const sameValue = (actual, expected, problem) =>
   JSON.stringify(normalize(actual, problem)) === JSON.stringify(normalize(expected, problem));

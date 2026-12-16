@@ -43,6 +43,11 @@ export const sessionApi = {
     return response.data;
   },
 
+  addFocusEvent: async ({ id, type, durationMs }) => {
+    const response = await axiosInstance.post(`/session/${id}/focus-events`, { type, durationMs });
+    return response.data;
+  },
+
   saveSnapshots: async ({ id, snapshots }) => {
     const response = await axiosInstance.post(`/session/${id}/snapshots`, { snapshots });
     return response.data;

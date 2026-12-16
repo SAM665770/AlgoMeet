@@ -86,6 +86,22 @@ function CreateSessionModal({
             </Select>
           </div>
 
+          <label className="flex items-start gap-3 rounded-lg border border-border p-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={roomConfig.focusMode}
+              onChange={(e) => setRoomConfig({ ...roomConfig, focusMode: e.target.checked })}
+              className="mt-1 size-4 accent-primary"
+            />
+            <span className="text-sm">
+              <span className="font-medium text-foreground">Focus mode</span>
+              <span className="block text-muted-foreground">
+                Your partner works in fullscreen. If they switch tabs, leave the window or
+                exit fullscreen, they get a warning and you get an alert.
+              </span>
+            </span>
+          </label>
+
           {roomConfig.problemTitle && (
             <div className="flex gap-3 rounded-lg border border-chart-1/30 bg-chart-1/10 p-4">
               <Code2Icon className="size-5 text-chart-1 shrink-0 mt-0.5" />
@@ -104,6 +120,12 @@ function CreateSessionModal({
                   </span>
                 </p>
                 <p className="text-muted-foreground">
+                  Focus mode:{" "}
+                  <span className="font-medium text-foreground">
+                    {roomConfig.focusMode ? "on" : "off"}
+                  </span>
+                </p>
+                <p className="text-muted-foreground">
                   Max participants:{" "}
                   <span className="font-medium text-foreground">2 (1-on-1)</span>
                 </p>
@@ -117,7 +139,7 @@ function CreateSessionModal({
             Cancel
           </Button>
           <Button
-            className="gap-2 text-foreground"
+            className="gap-2"
             onClick={onCreateRoom}
             disabled={isCreating || !roomConfig.problemTitle}
           >

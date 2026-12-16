@@ -14,10 +14,13 @@
   - **shared editor**: both people see the same code, language, run output and test results in real time;
   - **session timer** from when the partner joins, on the server's clock, with a 5-minute warning;
   - **private interviewer notes**, saved as the host types and never sent to the candidate;
+  - **focus mode** (the host's choice): the candidate works in fullscreen; switching tabs, leaving the window or exiting fullscreen warns them, alerts the interviewer live, and is logged on the report;
+  - sessions everyone left without ending are closed automatically after 10 minutes;
   - only the host can end the session.
 - **Interview report** after every session:
   - **code replay**: play back how the code was written, step by step, with who typed what;
   - the test results and every submission;
+  - the focus mode log (host only): what happened, when, and for how long;
   - **recordings** of the call;
   - an **AI scorecard** (Google Gemini) drafted from the code, tests, chat and notes, which the interviewer edits and saves.
 - **Dashboard**: live sessions (Join / Rejoin / Full), your completed sessions with their reports, and counts.
@@ -126,7 +129,14 @@ frontend/src
   hooks/                  useSessions (TanStack Query), useStreamClient, useCodeSync, useReplayRecorder, useTheme
   api/, lib/              API calls, axios (adds the Clerk token), Stream client, code runner
   data/problems.js        problems, starter code and the examples' expected output
+tools/problems
+  defs.mjs                45 of the 50 problems, written once, each with a reference solution
+  generate.mjs            checks the references against the examples, computes the hidden
+                          answers, writes frontend/src/data/moreProblems.js and
+                          backend/src/data/moreProblemTests.js
 ```
+
+**Adding a problem:** add it to `tools/problems/defs.mjs` (description, signature, examples, hidden inputs, a JavaScript reference solution), then run `node tools/problems/generate.mjs`. Starter code for all three languages and the hidden tests' answers are generated; the script stops if the reference solution disagrees with an example.
 
 More notes: [backend/README.md](backend/README.md) (user sync and the join race condition) and [docs/INTERVIEW_PREP.md](docs/INTERVIEW_PREP.md).
 

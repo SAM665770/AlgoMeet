@@ -13,7 +13,7 @@ import ActiveSessions from "@/components/ActiveSessions";
 import RecentSessions from "@/components/RecentSessions";
 import CreateSessionModal from "@/components/CreateSessionModal";
 
-const EMPTY_ROOM = { problemTitle: "", difficulty: "", durationMinutes: 45 };
+const EMPTY_ROOM = { problemTitle: "", difficulty: "", durationMinutes: 45, focusMode: true };
 
 function DashboardPage() {
   const navigate = useNavigate();
@@ -36,6 +36,7 @@ function DashboardPage() {
         problemTitle: roomConfig.problemTitle,
         difficulty: roomConfig.difficulty.toLowerCase(), // ? the model's enum is lowercase
         durationMinutes: roomConfig.durationMinutes,
+        focusMode: roomConfig.focusMode,
       },
       {
         onSuccess: (data) => {

@@ -1,15 +1,34 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import { PROBLEMS } from "../data/problems";
-import { ChevronRightIcon, Code2Icon } from "lucide-react";
+import { ChevronRightIcon, Code2Icon, SearchIcon } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { getDifficultyClass } from "@/lib/utils";
 
 const display = { fontFamily: "'Space Grotesk', sans-serif" };
+const DIFFICULTIES = ["All", "Easy", "Medium", "Hard"];
+const ORDER = { Easy: 0, Medium: 1, Hard: 2 };
+
+// ? Easy → Medium → Hard; the sort is stable, so each group keeps catalog order
+const problems = Object.values(PROBLEMS).sort(
+  (a, b) => ORDER[a.difficulty] - ORDER[b.difficulty],
+);
 
 function ProblemsPage() {
-  const problems = Object.values(PROBLEMS);
+  const [query, setQuery] = useState("");
+  const [difficulty, setDifficulty] = useState("All");
+
+  const search = query.trim().toLowerCase();
+  const shown = problems.filter(
+    (p) =>
+      (difficulty === "All" || p.difficulty === difficulty) &&
+      (!search ||
+        p.title.toLowerCase().includes(search) ||
+        p.category.toLowerCase().includes(search)),
+  );
 
   const easyCount = problems.filter((p) => p.difficulty === "Easy").length;
   const mediumCount = problems.filter((p) => p.difficulty === "Medium").length;
@@ -33,12 +52,44 @@ function ProblemsPage() {
           </p>
         </div>
 
+        {/* SEARCH AND FILTER */}
+        <div className="flex flex-col sm:flex-row gap-3 mb-6">
+          <div className="relative flex-1">
+            <SearchIcon className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search by title or topic (e.g. two pointers, DP)"
+              aria-label="Search problems"
+              className="w-full h-9 rounded-md border border-input bg-transparent pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
+            />
+          </div>
+          <div className="flex gap-1">
+            {DIFFICULTIES.map((d) => (
+              <Button
+                key={d}
+                size="sm"
+                variant={difficulty === d ? "default" : "outline"}
+                onClick={() => setDifficulty(d)}
+              >
+                {d}
+              </Button>
+            ))}
+          </div>
+        </div>
+
         {/* PROBLEMS LIST */}
-        <div className="flex flex-col justify-center gap-5">
-          {problems.map((problem) => (
+        <div className="flex flex-col justify-center gap-3">
+          {shown.length === 0 && (
+            <p className="text-muted-foreground text-center py-12">
+              No problems match your search.
+            </p>
+          )}
+          {shown.map((problem) => (
             <Link key={problem.id} to={`/problem/${problem.id}`}>
               <Card className="bg-card border-border hover:scale-[1.01] hover:border-primary/30 transition-all duration-200">
-                <CardContent className="p-6">
+                <CardContent className="p-5">
                   <div className="flex items-center justify-between gap-4">
                     {/* LEFT SIDE */}
                     <div className="flex-1">
@@ -66,7 +117,7 @@ function ProblemsPage() {
                           </p>
                         </div>
                       </div>
-                      <p className="text-muted-foreground">
+                      <p className="text-muted-foreground line-clamp-2">
                         {problem.description.text}
                       </p>
                     </div>

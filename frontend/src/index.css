@@ -98,8 +98,8 @@
     --popover-foreground: oklch(0.985 0 0);
     /* #6C6FF7 — brand primary */
     --primary: oklch(0.584 0.185 264);
-    /* #8B8FF8 — primary lighter variant */
-    --primary-foreground: oklch(0.672 0.165 264);
+    /* text on primary buttons and badges: near-white for contrast */
+    --primary-foreground: oklch(0.985 0 0);
     --secondary: oklch(0.274 0.006 286.033);
     --secondary-foreground: oklch(0.985 0 0);
     --muted: oklch(0.274 0.006 286.033);

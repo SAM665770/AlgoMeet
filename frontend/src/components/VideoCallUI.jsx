@@ -59,7 +59,7 @@ function VideoCallUI({ chatClient, channel, onLeave }) {
             <Button
               size="sm"
               variant={isChatOpen ? "default" : "ghost"}
-              className="gap-2 text-foreground"
+              className="gap-2"
               onClick={() => setIsChatOpen((open) => !open)}
             >
               <MessageSquareIcon className="size-4" />

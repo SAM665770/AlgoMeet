@@ -3,7 +3,13 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useUser } from "@clerk/clerk-react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { StreamCall, StreamVideo } from "@stream-io/video-react-sdk";
-import { Loader2Icon, LogOutIcon, PhoneOffIcon, RadioIcon } from "lucide-react";
+import {
+  Loader2Icon,
+  LogOutIcon,
+  PhoneOffIcon,
+  RadioIcon,
+  ScanEyeIcon,
+} from "lucide-react";
 import toast from "react-hot-toast";
 import {
   useEndSession,
@@ -13,6 +19,8 @@ import {
 import useStreamClient from "@/hooks/useStreamClient";
 import useCodeSync from "@/hooks/useCodeSync";
 import useReplayRecorder from "@/hooks/useReplayRecorder";
+import useFocusMode from "@/hooks/useFocusMode";
+import FocusModeGate from "@/components/FocusModeGate";
 import { PROBLEMS } from "@/data/problems";
 import { executeCode, submitCode } from "@/lib/codeRunner";
 import SessionTimer from "@/components/SessionTimer";
@@ -70,6 +78,16 @@ function SessionPage() {
     enabled: session?.status === "active" && (isHost || isParticipant),
     clockOffset,
   });
+
+  // ! focus mode (if the host turned it on): fullscreen + tab-leave alerts
+  const focus = useFocusMode({
+    enabled: !!session?.focusMode && session?.status === "active",
+    isCandidate: isParticipant,
+    call,
+    sessionId: id,
+    myUserId: user?.id,
+  });
+  const focusAlerts = session?.focusEvents?.length || 0;
 
   // ! shared editor: both people see the same code and the same output
   const { shareCode, shareOutput, shareTestResults } = useCodeSync({
@@ -228,6 +246,16 @@ function SessionPage() {
             clockOffset={clockOffset}
           />
         )}
+        {session?.focusMode && session?.status === "active" && (
+          <Badge
+            variant="outline"
+            className={`gap-1 ${isHost && focusAlerts ? "border-destructive/40 text-destructive" : ""}`}
+            title="Focus mode: the candidate works in fullscreen; leaving the tab is reported"
+          >
+            <ScanEyeIcon className="size-3.5" />
+            {isHost ? `Focus: ${focusAlerts} alert${focusAlerts === 1 ? "" : "s"}` : "Focus mode"}
+          </Badge>
+        )}
         {session?.difficulty && (
           <Badge variant="outline" className={getDifficultyClass(session.difficulty)}>
             {capitalize(session.difficulty)}
@@ -255,6 +283,9 @@ function SessionPage() {
 
   return (
     <div className="h-screen flex flex-col bg-background">
+      {focus.needsFullscreen && (
+        <FocusModeGate hasStarted={focus.hasStarted} onEnter={focus.enterFullscreen} />
+      )}
       <Navbar />
 
       <div className="flex-1 min-h-0">
