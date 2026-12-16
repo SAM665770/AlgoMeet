@@ -82,13 +82,17 @@ You need free accounts on [Clerk](https://clerk.com), [MongoDB Atlas](https://ww
 3. **Inngest (optional locally):** `npx inngest-cli@latest dev`. Without it, the backend creates a new user on their first request instead.
 4. To try a session, sign in with two different accounts, for example in a normal window and a private window.
 
-## Deploying (one service)
+## Deploying
 
-The root `package.json` builds the frontend and starts the backend, which serves the built React app when `NODE_ENV=production`. On Render (or similar):
+The live app runs as two services: the React app on **Vercel** and the API on **Render**.
 
-- Build command: `npm run build`; start command: `npm run start`.
-- Environment: everything in `backend/.env.example`, with `NODE_ENV=production` and `CLIENT_URL` set to the site's URL, plus the `VITE_*` variables at build time (`VITE_API_URL=/api`).
-- Inngest: connect the app at `https://<your-site>/api/inngest`, and send Clerk's `user.created` and `user.deleted` events to Inngest.
+**Frontend (Vercel):** project root `frontend`. Set `VITE_CLERK_PUBLISHABLE_KEY`, `VITE_STREAM_API_KEY` and `VITE_API_URL=https://<your-api>.onrender.com/api`. `frontend/vercel.json` sends every route to `index.html`, so React Router handles deep links like `/dashboard`.
+
+**Backend (Render):** root directory `backend`, build `npm install`, start `npm start`. Set everything in `backend/.env.example`, with `NODE_ENV=production` and `CLIENT_URL` set to the Vercel URL (CORS allows only that origin). Requests carry the Clerk token as a `Bearer` header, so auth works across the two domains.
+
+**Alternative, one service:** the root `package.json` builds the frontend and starts the backend, which then also serves the React build (`npm run build`, `npm start`, `VITE_API_URL=/api`). One URL and no CORS, but the frontend can't be served from a CDN.
+
+**Inngest (optional):** connect the app at `https://<your-api>/api/inngest`, and send Clerk's `user.created` and `user.deleted` events to Inngest. Without it, users are created on their first request.
 
 ## Project structure
 

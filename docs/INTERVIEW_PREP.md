@@ -89,7 +89,7 @@ MongoDB checks and writes in one step, so if two people click Join at the same t
 | **TanStack Query** | Caching, loading/error states, polling and invalidation for free | Polling every 5 s is simple but wasteful; WebSocket push would be better at scale |
 | **Polling for "session ended"** | Simple and reliable | Up to 5 s delay; could use a Stream call event instead |
 | **Code runs on Judge0 via backend** | Sandboxed, multi-language, keys stay server-side | Depends on the public instance; self-hosting Judge0 needs Docker and a privileged VM |
-| **One deployment** (Express serves the React build) | One URL, no CORS issues in production | Frontend and backend can't scale separately |
+| **Frontend on Vercel, API on Render** | Pages come from a CDN and load fast even when the free API is asleep; each part deploys on its own | Two URLs, so CORS must allow the Vercel origin; the backend can also serve the React build as one service instead |
 
 ---
 
@@ -136,7 +136,7 @@ Caching and loading/error states, polling the session every 5 s, refreshing the 
 It handles errors thrown in async route handlers natively (Express 4 needed a wrapper like `express-async-handler`, which this project still uses for consistency).
 
 **How do you deploy it?**
-One service: `npm run build` builds the React app, and Express serves it in production along with the API, so there's one URL and no CORS in production.
+The React app is on Vercel (a CDN, with a rewrite so routes like `/dashboard` work on refresh), and the Express API is on Render. The frontend reads the API address from `VITE_API_URL` at build time; the backend's CORS allows only the Vercel origin; auth is a Bearer token, so no cross-site cookies are needed. Render's free tier sleeps after 15 minutes, so the first API call can take about 50 seconds. The backend can also serve the React build itself, as one service with one URL and no CORS.
 
 ---
 

@@ -1,5 +1,6 @@
 import "dotenv/config";
 import express from "express";
+import fs from "fs";
 import path from "path";
 import { serve } from "inngest/express";
 import { inngest, functions } from "./lib/inngest.js";
@@ -42,13 +43,16 @@ app.use("/api/chats", chatRoutes);
 app.use("/api/session", sessionRoutes);
 app.use("/api/code", codeRoutes);
 
-// ! production: the backend also serves the built React app (one deployment)
-if (ENV.NODE_ENV === "production") {
-  app.use(express.static(path.join(__dirname, "../frontend/dist")));
+// ! production: if the React app was built next to the backend (one deployment),
+// ! serve it too. When the frontend is hosted elsewhere (e.g. Vercel), there is
+// ! no build here and this backend serves only the API.
+const frontendDist = path.join(__dirname, "../frontend/dist");
+if (ENV.NODE_ENV === "production" && fs.existsSync(frontendDist)) {
+  app.use(express.static(frontendDist));
 
   // ? any route that isn't /api/* returns index.html, so React Router handles it
   app.get("/{*any}", (req, res) => {
-    res.sendFile(path.join(__dirname, "../frontend", "dist", "index.html"));
+    res.sendFile(path.join(frontendDist, "index.html"));
   });
 }
 
