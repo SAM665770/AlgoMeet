@@ -31,6 +31,7 @@ import Navbar from "@/components/Navbar";
 import ProblemDescription from "@/components/ProblemDescription";
 import CodeEditorPanel from "@/components/CodeEditorPanel";
 import OutputPanel from "@/components/OutputPanel";
+import { useCollapsiblePanel } from "@/hooks/useCollapsiblePanel";
 import VideoCallUI from "@/components/VideoCallUI";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -71,9 +72,24 @@ function SessionPage() {
   const [submission, setSubmission] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [bottomTab, setBottomTab] = useState("output");
+  const outputPanel = useCollapsiblePanel(40);
 
   const { streamClient, call, chatClient, channel, isInitializingCall } =
     useStreamClient(session, loadingSession, isHost, isParticipant);
+
+  // ? who is in the video call right now. session.participant only says the
+  // ? candidate seat is taken (they keep it after leaving, so they can rejoin).
+  const [inCallCount, setInCallCount] = useState(null);
+  useEffect(() => {
+    if (!call) return;
+    const subscription = call.state.participants$.subscribe((people) =>
+      setInCallCount(people.length),
+    );
+    return () => {
+      subscription.unsubscribe();
+      setInCallCount(null);
+    };
+  }, [call]);
 
   // ! code replay: record this person's own edits while the session is live
   const { record, flush } = useReplayRecorder({
@@ -106,11 +122,13 @@ function SessionPage() {
     onRemoteOutput: (remoteOutput, name) => {
       setOutput(remoteOutput);
       setBottomTab("output");
+      outputPanel.expand();
       toast(`${name || "Your partner"} ran the code`, { icon: "▶️" });
     },
     onRemoteTestResults: (remoteSubmission, name) => {
       setSubmission(remoteSubmission);
       setBottomTab("tests");
+      outputPanel.expand();
       toast(
         `${name || "Your partner"} submitted: ${remoteSubmission.passed}/${remoteSubmission.total} tests passed`,
       );
@@ -184,6 +202,7 @@ function SessionPage() {
     setIsRunning(true);
     setOutput(null);
     setBottomTab("output");
+    outputPanel.expand();
     const result = await executeCode(language, code);
     setOutput(result);
     setIsRunning(false);
@@ -195,6 +214,7 @@ function SessionPage() {
     if (!problem) return;
     setIsSubmitting(true);
     setBottomTab("tests");
+    outputPanel.expand();
     record(code, language); // ? the submitted code is part of the replay
     const result = await submitCode({ language, code, problemId: problem.id, sessionId: id });
     setSubmission(result);
@@ -252,7 +272,10 @@ function SessionPage() {
           <p className="text-muted-foreground mt-1">{problem.category}</p>
         )}
         <p className="text-sm text-muted-foreground mt-2">
-          Host: {session?.host?.name || "..."} • {session?.participant ? 2 : 1}/2 participants
+          Host: {session?.host?.name || "..."} •{" "}
+          {inCallCount === null
+            ? `${session?.participant ? 2 : 1}/2 participants`
+            : `${inCallCount}/2 in the call`}
         </p>
       </div>
 
@@ -313,61 +336,62 @@ function SessionPage() {
       <Navbar />
 
       <div className="flex-1 min-h-0">
+        {/* ! three columns, like LeetCode with a call beside it: read the problem
+            ! and write code side by side; the output folds down to its tabs */}
         <Group orientation="horizontal">
-          {/* LEFT: problem + shared editor + output */}
-          <Panel defaultSize="50%" minSize="30%">
+          {/* LEFT: the problem */}
+          <Panel defaultSize="30%" minSize="18%">
+            {problem ? (
+              <ProblemDescription problem={problem} header={header} />
+            ) : (
+              <div className="p-6">{header}</div>
+            )}
+          </Panel>
+
+          <Separator className="w-1.5 bg-border hover:bg-primary transition-colors" />
+
+          {/* MIDDLE: shared editor + output */}
+          <Panel defaultSize="45%" minSize="30%">
             <Group orientation="vertical">
-              <Panel defaultSize="45%" minSize="15%">
-                {problem ? (
-                  <ProblemDescription problem={problem} header={header} />
-                ) : (
-                  <div className="p-6">{header}</div>
-                )}
+              <Panel defaultSize="70%" minSize="30%">
+                <CodeEditorPanel
+                  selectedLanguage={language}
+                  code={code}
+                  isRunning={isRunning}
+                  onLanguageChange={handleLanguageChange}
+                  onCodeChange={handleCodeChange}
+                  onRunCode={handleRunCode}
+                  onSubmit={problem ? handleSubmit : undefined}
+                  isSubmitting={isSubmitting}
+                  toolbarExtra={
+                    call && (
+                      <span className="hidden xl:flex items-center gap-1.5 text-xs text-chart-1">
+                        <RadioIcon className="size-3.5" />
+                        Live: shared with your partner
+                      </span>
+                    )
+                  }
+                />
               </Panel>
 
               <Separator className="h-1.5 bg-border hover:bg-primary transition-colors" />
 
-              <Panel defaultSize="55%" minSize="25%">
-                <Group orientation="vertical">
-                  <Panel defaultSize="70%" minSize="30%">
-                    <CodeEditorPanel
-                      selectedLanguage={language}
-                      code={code}
-                      isRunning={isRunning}
-                      onLanguageChange={handleLanguageChange}
-                      onCodeChange={handleCodeChange}
-                      onRunCode={handleRunCode}
-                      onSubmit={problem ? handleSubmit : undefined}
-                      isSubmitting={isSubmitting}
-                      toolbarExtra={
-                        call && (
-                          <span className="hidden md:flex items-center gap-1.5 text-xs text-chart-1">
-                            <RadioIcon className="size-3.5" />
-                            Live: shared with your partner
-                          </span>
-                        )
-                      }
-                    />
-                  </Panel>
-
-                  <Separator className="h-1.5 bg-border hover:bg-primary transition-colors" />
-
-                  <Panel defaultSize="30%" minSize="15%">
-                    <OutputPanel
-                      output={output}
-                      submission={submission}
-                      isSubmitting={isSubmitting}
-                      showTests={!!problem}
-                      tab={bottomTab}
-                      onTabChange={setBottomTab}
-                      notes={
-                        isHost && session ? (
-                          <NotesPanel sessionId={id} initialNotes={session.notes || ""} />
-                        ) : null
-                      }
-                    />
-                  </Panel>
-                </Group>
+              <Panel defaultSize="30%" minSize="15%" {...outputPanel.panelProps}>
+                <OutputPanel
+                  output={output}
+                  submission={submission}
+                  isSubmitting={isSubmitting}
+                  showTests={!!problem}
+                  tab={bottomTab}
+                  onTabChange={setBottomTab}
+                  collapsed={outputPanel.collapsed}
+                  onToggleCollapsed={outputPanel.toggle}
+                  notes={
+                    isHost && session ? (
+                      <NotesPanel sessionId={id} initialNotes={session.notes || ""} />
+                    ) : null
+                  }
+                />
               </Panel>
             </Group>
           </Panel>
@@ -375,8 +399,8 @@ function SessionPage() {
           <Separator className="w-1.5 bg-border hover:bg-primary transition-colors" />
 
           {/* RIGHT: video call + chat */}
-          <Panel defaultSize="50%" minSize="30%">
-            <div className="h-full p-4 overflow-auto bg-background">
+          <Panel defaultSize="25%" minSize="18%">
+            <div className="h-full p-3 overflow-auto bg-background">
               {isInitializingCall ? (
                 <div className="h-full flex items-center justify-center">
                   <div className="text-center">

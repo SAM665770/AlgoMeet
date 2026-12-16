@@ -45,8 +45,8 @@ function VideoCallUI({ chatClient, channel, onLeave }) {
   }
 
   return (
-    <div className="h-full flex gap-3 str-video">
-      <div className="flex-1 flex flex-col gap-3 min-w-0">
+    <div className="h-full str-video">
+      <div className="h-full flex flex-col gap-3 min-w-0">
         {/* participants + chat toggle */}
         <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card p-3">
           <div className="flex items-center gap-2 text-foreground">
@@ -70,7 +70,9 @@ function VideoCallUI({ chatClient, channel, onLeave }) {
 
         {/* ? a session is 1-on-1, so the two videos are stacked at equal height
             (SpeakerLayout's spotlight pushed the second tile out of a narrow column) */}
-        <div className="flex-1 min-h-0 flex flex-col gap-3">
+        <div
+          className={`${isChatOpen ? "h-2/5 shrink-0" : "flex-1"} min-h-0 flex flex-col gap-3`}
+        >
           {participants.map((participant) => (
             <div
               key={participant.sessionId}
@@ -86,41 +88,41 @@ function VideoCallUI({ chatClient, channel, onLeave }) {
           ))}
         </div>
 
-        <div className="rounded-lg border border-border bg-card p-3 flex justify-center">
+        {/* CHAT: under the videos, so it fits a narrow column */}
+        {chatClient && channel && isChatOpen && (
+          <div className="flex-1 min-h-0 flex flex-col rounded-lg border border-border overflow-hidden bg-card">
+            <div className="p-3 border-b border-border flex items-center justify-between">
+              <h3 className="font-semibold text-foreground">Session Chat</h3>
+              <button
+                onClick={() => setIsChatOpen(false)}
+                className="text-muted-foreground hover:text-foreground transition-colors"
+                aria-label="Close chat"
+              >
+                <XIcon className="size-5" />
+              </button>
+            </div>
+            <div className="flex-1 min-h-0">
+              <Chat
+                client={chatClient}
+                theme={theme === "dark" ? "str-chat__theme-dark" : "str-chat__theme-light"}
+              >
+                <Channel channel={channel}>
+                  <Window>
+                    <MessageList />
+                    <MessageInput />
+                  </Window>
+                  <Thread />
+                </Channel>
+              </Chat>
+            </div>
+          </div>
+        )}
+
+        <div className="rounded-lg border border-border bg-card p-3 flex flex-wrap justify-center">
           {/* ? the session page decides what leaving means (host may end the session) */}
           <CallControls onLeave={onLeave ?? (() => navigate("/dashboard"))} />
         </div>
       </div>
-
-      {/* CHAT */}
-      {chatClient && channel && isChatOpen && (
-        <div className="w-80 shrink-0 flex flex-col rounded-lg border border-border overflow-hidden bg-card">
-          <div className="p-3 border-b border-border flex items-center justify-between">
-            <h3 className="font-semibold text-foreground">Session Chat</h3>
-            <button
-              onClick={() => setIsChatOpen(false)}
-              className="text-muted-foreground hover:text-foreground transition-colors"
-              aria-label="Close chat"
-            >
-              <XIcon className="size-5" />
-            </button>
-          </div>
-          <div className="flex-1 min-h-0">
-            <Chat
-              client={chatClient}
-              theme={theme === "dark" ? "str-chat__theme-dark" : "str-chat__theme-light"}
-            >
-              <Channel channel={channel}>
-                <Window>
-                  <MessageList />
-                  <MessageInput />
-                </Window>
-                <Thread />
-              </Channel>
-            </Chat>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

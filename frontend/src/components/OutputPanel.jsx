@@ -1,3 +1,4 @@
+import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import TestResults from "@/components/TestResults";
 
@@ -13,6 +14,8 @@ function OutputPanel({
   notes,
   tab = "output",
   onTabChange,
+  collapsed = false,
+  onToggleCollapsed,
 }) {
   const tabs = [
     { key: "output", label: "Output" },
@@ -22,13 +25,18 @@ function OutputPanel({
 
   return (
     <div className="h-full flex flex-col bg-card">
-      <div className="flex items-center gap-1 px-2 border-b border-border">
+      {/* ? h-10 (40px) matches the collapsedSize the pages give this panel */}
+      <div className="h-10 shrink-0 flex items-center gap-1 px-2 border-b border-border">
         {tabs.map((t) => (
           <button
             key={t.key}
-            onClick={() => onTabChange?.(t.key)}
+            onClick={() => {
+              onTabChange?.(t.key);
+              // ? picking a tab of a folded panel opens it, like LeetCode
+              if (collapsed) onToggleCollapsed?.();
+            }}
             className={cn(
-              "px-3 py-2 text-sm font-semibold border-b-2 -mb-px transition-colors",
+              "h-full flex items-center px-3 text-sm font-semibold border-b-2 -mb-px transition-colors",
               tab === t.key || tabs.length === 1
                 ? "border-primary text-foreground"
                 : "border-transparent text-muted-foreground hover:text-foreground",
@@ -37,6 +45,16 @@ function OutputPanel({
             {t.label}
           </button>
         ))}
+        {onToggleCollapsed && (
+          <button
+            onClick={onToggleCollapsed}
+            className="ml-auto p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            aria-label={collapsed ? "Expand panel" : "Collapse panel"}
+            title={collapsed ? "Expand" : "Collapse"}
+          >
+            {collapsed ? <ChevronUpIcon className="size-4" /> : <ChevronDownIcon className="size-4" />}
+          </button>
+        )}
       </div>
 
       {/* ? notes stay mounted (just hidden) so switching tabs never loses typing */}
