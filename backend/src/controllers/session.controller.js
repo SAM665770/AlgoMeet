@@ -1,6 +1,10 @@
 import asyncHandler from "express-async-handler";
+import mongoose from "mongoose";
 import { chatClient, streamClient } from "../lib/stream.js";
 import { Session } from "../models/session.model.js";
+
+// ? fields of a user that the frontend needs (clerkId tells host from participant)
+const USER_FIELDS = "name profileImage clerkId";
 
 export const createSession = asyncHandler(async (req, res) => {
   const { problemTitle, difficulty } = req.body;
@@ -52,7 +56,8 @@ export const createSession = asyncHandler(async (req, res) => {
 
 export const getActiveSessions = asyncHandler(async (_, res) => {
   const sessions = await Session.find({ status: "active" })
-    .populate("host", "name profileImage clerkId")
+    .populate("host", USER_FIELDS)
+    .populate("participant", USER_FIELDS) // ? to show FULL and "Rejoin"
     .sort({ createdAt: -1 })
     .limit(20);
 
@@ -66,16 +71,23 @@ export const getMyRecentSessions = asyncHandler(async (req, res) => {
   const sessions = await Session.find({
     status: "completed",
     $or: [{ host: userId }, { participant: userId }],
-  }).sort({ createdAt: -1 });
+  })
+    .sort({ createdAt: -1 })
+    .limit(20);
 
   res.status(200).json({ sessions });
 });
 
 export const getSessionById = asyncHandler(async (req, res) => {
   const { id } = req.params;
+
+  // ? a malformed id would make Mongoose throw a CastError (500): answer 404
+  if (!mongoose.isValidObjectId(id))
+    return res.status(404).json({ message: "Session Not Found!!!" });
+
   const session = await Session.findById(id)
-    .populate("host", "name profileImage")
-    .populate("participant", "name profileImage");
+    .populate("host", USER_FIELDS)
+    .populate("participant", USER_FIELDS);
 
   if (!session)
     return res.status(404).json({ message: "Session Not Found!!!" });
@@ -87,6 +99,9 @@ export const joinSession = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const userId = req.user._id;
   const clerkId = req.user.clerkId;
+
+  if (!mongoose.isValidObjectId(id))
+    return res.status(404).json({ message: "Session Not Found!!!" });
 
   // ! single atomic operation — find and update only if all conditions pass
   const session = await Session.findOneAndUpdate(
@@ -116,6 +131,9 @@ export const endSession = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const userId = req.user._id;
 
+  if (!mongoose.isValidObjectId(id))
+    return res.status(404).json({ message: "Session Not Found!!!" });
+
   const session = await Session.findById(id);
 
   if (!session)
@@ -131,13 +149,20 @@ export const endSession = asyncHandler(async (req, res) => {
   session.status = "completed";
   await session.save();
 
-  // ! delete Stream video call
-  const call = streamClient.video.call("default", session.callId);
-  await call.delete({ hard: true });
+  // ! clean up Stream. The session is already "completed" in our DB (the source
+  // ! of truth), so a Stream failure is logged rather than failing the request:
+  // ! the participant's page polls the session and leaves either way.
+  try {
+    // ! delete Stream video call
+    const call = streamClient.video.call("default", session.callId);
+    await call.delete({ hard: true });
 
-  // ! delete Stream chat channel
-  const channel = chatClient.channel("messaging", session.callId);
-  await channel.delete();
+    // ! delete Stream chat channel
+    const channel = chatClient.channel("messaging", session.callId);
+    await channel.delete();
+  } catch (error) {
+    console.log("Error deleting Stream resources:", error.message);
+  }
 
   // ! send success response
   res.status(200).json({ message: "Session ended successfully" });

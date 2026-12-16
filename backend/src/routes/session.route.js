@@ -12,8 +12,10 @@ import {
 const router = express.Router();
 
 router.post("/", protectRoute, createSession);
-router.post("/active", protectRoute, getActiveSessions);
-router.post("/my-recent", protectRoute, getMyRecentSessions);
+// ? reads are GET; they must come before "/:id", or Express would treat
+// ? "active" as an id
+router.get("/active", protectRoute, getActiveSessions);
+router.get("/my-recent", protectRoute, getMyRecentSessions);
 
 router.get("/:id", protectRoute, getSessionById);
 router.post("/:id/join", protectRoute, joinSession);

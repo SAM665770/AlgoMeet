@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link } from "react-router-dom";
 import {
   ArrowRightIcon,
   CheckIcon,
@@ -12,7 +12,6 @@ import {
   MicIcon,
   PhoneIcon,
   FileIcon,
-  ShieldIcon,
 } from "lucide-react";
 import { SignInButton } from "@clerk/clerk-react";
 import { Button } from "@/components/ui/button";

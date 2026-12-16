@@ -170,42 +170,18 @@ This avoids unnecessary API requests and improves performance.
 
 ---
 
-## ⚡ Optimistic Updates & Mutations
+## ⚡ Mutations
 
-Using:
-
-- `useMutation`
-- `queryClient.invalidateQueries()`
-- `queryClient.setQueryData()`
-
-provides instant UI feedback while keeping the cache synchronized.
+Creating, joining and ending a session use `useMutation`. On success they call `queryClient.invalidateQueries()` so the session lists refetch. (No optimistic updates: the server decides whether a join succeeds, so the UI waits for its answer.)
 
 ---
 
-## 🛠 Excellent DevTools
+## 🔗 Integration with Our Stack
 
-The **TanStack Query Devtools** were invaluable during development.
-
-They helped inspect:
-
-- Cache state
-- Query lifecycle
-- Stale data
-- Refetch behavior
-
-which made debugging significantly easier.
-
----
-
-## 🔗 Seamless Integration with Our Stack
-
-TanStack Query works perfectly alongside:
+TanStack Query works alongside:
 
 - Axios for API calls
-- Clerk Authentication
-- Cookie-based sessions using `withCredentials`
-
-It integrated smoothly into the overall frontend architecture.
+- Clerk Authentication: an Axios interceptor adds the Clerk session token as a `Bearer` header to every request
 
 ---
 
@@ -213,11 +189,11 @@ It integrated smoothly into the overall frontend architecture.
 
 In the final architecture, I wrapped the entire application with `QueryClientProvider`.
 
-I also created reusable custom hooks such as:
+I also created reusable custom hooks in `frontend/src/hooks/useSessions.js`, such as:
 
-- `useActiveSessions`
-- `useSessionById`
-- `useProblems`
+- `useActiveSessions` (refetches every 10 s)
+- `useSessionById` (refetches every 5 s, so the partner sees when a session ends)
+- `useCreateSession`, `useJoinSession`, `useEndSession`
 
 This made data fetching throughout the application extremely clean, reusable, and maintainable.
 

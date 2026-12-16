@@ -5,7 +5,8 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // shadcn/ui components are generated code, kept as the CLI writes them
+  globalIgnores(['dist', 'src/components/ui']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [

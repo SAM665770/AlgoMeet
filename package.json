@@ -1,0 +1,12 @@
+{
+  "name": "algomeet",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AlgoMeet: 1-on-1 coding interview rooms with video, chat and a shared code editor",
+  "scripts": {
+    "build": "npm install --prefix backend && npm install --prefix frontend --include=dev && npm run build --prefix frontend",
+    "start": "npm run start --prefix backend"
+  },
+  "author": "Samridh Palleda",
+  "license": "ISC"
+}
