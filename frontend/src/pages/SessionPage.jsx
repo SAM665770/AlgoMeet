@@ -49,6 +49,7 @@ function SessionPage() {
     data,
     dataUpdatedAt,
     isLoading: loadingSession,
+    isFetching,
     isError,
     refetch,
   } = useSessionById(id, invite);
@@ -147,7 +148,9 @@ function SessionPage() {
   // ! auto-join: a visitor who is neither host nor participant joins as participant
   const joinRequested = useRef(false);
   useEffect(() => {
-    if (!session || !user || loadingSession) return;
+    // ? isFetching: wait for fresh data. Coming back to the page first shows the
+    // ? cached copy from before you joined, which would make you join again.
+    if (!session || !user || loadingSession || isFetching) return;
     if (isHost || isParticipant || session.status !== "active") return;
     if (joinRequested.current) return; // ? only once, even while the session is polled
 
@@ -159,7 +162,7 @@ function SessionPage() {
         onError: () => navigate("/dashboard"), // ? full, ended, or a wrong invite
       },
     );
-  }, [session, user, loadingSession, isHost, isParticipant, id, invite, joinSessionMutation, refetch, navigate]);
+  }, [session, user, loadingSession, isFetching, isHost, isParticipant, id, invite, joinSessionMutation, refetch, navigate]);
 
   // ! the session ended (the page polls every 5 s): the host goes to the
   // ! interview report, the candidate back to the dashboard
