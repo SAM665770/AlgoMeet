@@ -194,8 +194,8 @@ Say these yourself before they find them; it shows maturity.
 
 **Story worth telling:** the starter project ran code straight from the browser through a free public service, and that service closed its free access in early 2026, so code running just broke. Moving it behind my own backend fixed it, and now I can swap the provider by changing one file.
 
-### Gemini for the AI scorecard
-**Say:** "It has a free tier, which matters for a personal project, and it can be forced to answer in an exact JSON shape. The AI code is in one file, so switching to OpenAI or Azure OpenAI would be a small change."
+### An AI model for the scorecard
+**Say:** "I picked a model with a free tier, which matters for a personal project, and one that can be forced to answer in an exact JSON shape. All the AI code is in one file, so switching to another provider, like Azure OpenAI, is a small change."
 
 ### Vercel for the frontend, Render for the backend
 **Say:** "The frontend is just files, so Vercel serves them from a CDN, and the page loads fast even if the backend is asleep. The backend is on Render's free tier. The catch is that it sleeps after 15 minutes, so the first request can take about 50 seconds. A small scheduled job pings it during the day to keep it awake."
@@ -208,7 +208,7 @@ There are two different answers. Be ready for both.
 
 ### AI inside the product: the scorecard
 **Say:**
-> After an interview, the interviewer can click "Draft with AI". The server sends the problem, the candidate's final code, the test results, the chat and the interviewer's notes to Gemini, and gets back a draft scorecard: scores, strengths, concerns and follow-up questions.
+> After an interview, the interviewer can click "Draft with AI". The server sends the problem, the candidate's final code, the test results, the chat and the interviewer's notes to an AI model, and gets back a draft scorecard: scores, strengths, concerns and follow-up questions.
 >
 > The important part is that **the AI never makes the decision.** It's marked as a draft until the interviewer edits it and saves it.
 
