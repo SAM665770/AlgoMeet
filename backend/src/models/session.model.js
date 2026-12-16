@@ -101,6 +101,13 @@ const sessionSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    // ! private sessions: only someone with the invite link (?invite=<code>) can
+    // ! see or join; null = public (shown in everyone's lobby, like old sessions)
+    inviteCode: {
+      type: String,
+      default: null,
+      select: false,
+    },
     // ! focus mode (chosen by the host): the candidate is asked to stay in
     // ! fullscreen, and leaving the tab is logged for the interviewer
     focusMode: {

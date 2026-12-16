@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import asyncHandler from "express-async-handler";
 import mongoose from "mongoose";
 import { chatClient, streamClient } from "../lib/stream.js";
@@ -50,6 +51,8 @@ export const createSession = asyncHandler(async (req, res) => {
     ? Number(req.body.durationMinutes)
     : 45;
   const focusMode = req.body.focusMode === true;
+  // ? private unless the host explicitly makes it public; 12 random bytes can't be guessed
+  const inviteCode = req.body.isPrivate === false ? null : randomBytes(12).toString("base64url");
   const userId = req.user._id;
   const clerkId = req.user.clerkId;
 
@@ -69,6 +72,7 @@ export const createSession = asyncHandler(async (req, res) => {
     callId,
     durationMinutes,
     focusMode,
+    inviteCode,
   });
 
   try {
@@ -183,7 +187,7 @@ const endStaleSessions = async () => {
   );
 };
 
-export const getActiveSessions = asyncHandler(async (_, res) => {
+export const getActiveSessions = asyncHandler(async (req, res) => {
   try {
     await endStaleSessions();
   } catch (error) {
@@ -191,13 +195,26 @@ export const getActiveSessions = asyncHandler(async (_, res) => {
     console.error("Stale session clean-up failed:", error);
   }
 
-  const sessions = await Session.find({ status: "active" })
+  const userId = req.user._id;
+  // ! public sessions, plus private ones this user is already in
+  // ? { inviteCode: null } also matches sessions created before invite links
+  const sessions = await Session.find({
+    status: "active",
+    $or: [{ inviteCode: null }, { host: userId }, { participant: userId }],
+  })
+    .select("+inviteCode")
     .populate("host", USER_FIELDS)
     .populate("participant", USER_FIELDS) // ? to show FULL and "Rejoin"
     .sort({ createdAt: -1 })
     .limit(20);
 
-  res.status(200).json({ sessions });
+  // ? say whether it's private, never the code itself
+  res.status(200).json({
+    sessions: sessions.map((s) => {
+      const { inviteCode, ...rest } = s.toObject();
+      return { ...rest, isPrivate: !!inviteCode };
+    }),
+  });
 });
 
 export const getMyRecentSessions = asyncHandler(async (req, res) => {
@@ -222,19 +239,28 @@ export const getSessionById = asyncHandler(async (req, res) => {
     return res.status(404).json({ message: "Session Not Found!!!" });
 
   const session = await Session.findById(id)
-    .select("+notes +scorecard +focusEvents")
+    .select("+notes +scorecard +focusEvents +inviteCode")
     .populate("host", USER_FIELDS)
     .populate("participant", USER_FIELDS);
 
   if (!session)
     return res.status(404).json({ message: "Session Not Found!!!" });
 
-  // ! notes, scorecard and focus alerts are the host's alone
+  const role = roleIn(session, req.user._id);
+
+  // ! a private session is invisible without its invite link (same 404 as a
+  // ! missing one, so nobody can tell it exists)
+  if (!role && session.inviteCode && req.query.invite !== session.inviteCode)
+    return res.status(404).json({ message: "Session Not Found!!!" });
+
+  // ! notes, scorecard, focus alerts and the invite code are the host's alone
   const result = session.toObject();
-  if (roleIn(session, req.user._id) !== "host") {
+  result.isPrivate = !!session.inviteCode;
+  if (role !== "host") {
     delete result.notes;
     delete result.scorecard;
     delete result.focusEvents;
+    delete result.inviteCode;
   }
 
   // ? serverNow lets the timer use the server's clock, not a laptop's drifting one
@@ -253,6 +279,10 @@ export const joinSession = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(id))
     return res.status(404).json({ message: "Session Not Found!!!" });
 
+  // ? the invite code from the link, if any (a missing one must never match
+  // ? "anything": Mongoose drops undefined filters)
+  const invite = typeof req.body?.invite === "string" ? req.body.invite : "";
+
   // ! single atomic operation — find and update only if all conditions pass
   const session = await Session.findOneAndUpdate(
     {
@@ -260,9 +290,11 @@ export const joinSession = asyncHandler(async (req, res) => {
       status: "active", // must be active session
       participant: null, // must have no participant yet
       host: { $ne: userId }, // user cannot join their own session
+      // ! public, or private with the right invite code
+      $or: [{ inviteCode: null }, ...(invite ? [{ inviteCode: invite }] : [])],
     },
     { participant: userId, startedAt: new Date() }, // ? the timer starts now
-    { new: true }, // return updated document
+    { returnDocument: "after" }, // return the updated document
   );
 
   // ! if null — session not found, full, ended, or user is the host

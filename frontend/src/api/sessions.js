@@ -17,13 +17,16 @@ export const sessionApi = {
     return response.data;
   },
 
-  getSessionById: async (id) => {
-    const response = await axiosInstance.get(`/session/${id}`);
+  // ? invite: the code from a private session's link (?invite=...)
+  getSessionById: async (id, invite) => {
+    const response = await axiosInstance.get(`/session/${id}`, {
+      params: invite ? { invite } : undefined,
+    });
     return response.data;
   },
 
-  joinSession: async (id) => {
-    const response = await axiosInstance.post(`/session/${id}/join`);
+  joinSession: async ({ id, invite }) => {
+    const response = await axiosInstance.post(`/session/${id}/join`, { invite });
     return response.data;
   },
 

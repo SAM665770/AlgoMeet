@@ -47,6 +47,12 @@ Read this top to bottom once, then use the question list to practise out loud. F
 ```
 MongoDB checks and writes in one step, so if two people click Join at the same time, only one matches; the other gets `null` and a clear error. The first version did read → check → write, and the second person could overwrite the first. (Full story in `backend/README.md`.)
 
+### Private sessions (invite links)
+- Sessions are private by default: the server makes a random `inviteCode` (12 random bytes), stored with `select: false` like the notes, so only the host ever receives it.
+- The host's "Copy invite link" gives `/session/:id?invite=<code>`. Without the right code, a private session returns the **same 404 as a session that doesn't exist**, so nobody can even tell it's there, and it never shows in anyone else's lobby.
+- The code check is **inside the atomic join filter**: `$or: [{ inviteCode: null }, { inviteCode: invite }]`. One detail worth mentioning: if the request has no invite, I leave that second condition out entirely, because Mongoose drops `undefined` filter values, and `{ inviteCode: undefined }` would become `{}`, which matches everything.
+- Sessions created before this have no code, so they stay public: no migration needed.
+
 ### Connecting video and chat
 `frontend/src/hooks/useStreamClient.js`:
 1. Gets a Stream token from `GET /api/chats/token` (the backend signs it with the Stream secret; the secret never reaches the browser).
@@ -153,6 +159,15 @@ Suggested by a colleague; the host turns it on when creating the session (`front
 ---
 
 ## 4. Questions you'll probably get (with answers)
+
+**How do you know it works? Do you have tests?**
+Yes: `backend/test`, run by GitHub Actions on every pull request along with frontend lint and build.
+- Unit tests for the grader: pass/fail/crash/missing, hidden tests never leaking answers, any-order answers, Java literals.
+- The scorecard validation: scores clamped, unknown recommendations rejected, lengths capped.
+- The problem catalog: all 50 problems well-formed, and the examples a candidate sees are exactly the server's sample tests.
+- End-to-end through the harness: known-good solutions in JavaScript, Python and Java run with the real interpreters (the same path as Judge0, without calling it), plus known-bad ones that must fail.
+- A real bug they caught: on Windows, Python and Java print `\r\n`, and the grader split lines on `\n` only, so every result was unreadable. Judge0 runs on Linux, so production was fine, but now the grader handles both.
+- Integration checks against a real MongoDB for focus mode and invite links (throwaway users, cleaned up after).
 
 **Walk me through what happens when I click "Join".**
 Section 2, "Joining": the frontend calls the join endpoint; one atomic MongoDB update; then the backend adds you to the chat channel; your page then gets a Stream token and joins the video call and chat.
