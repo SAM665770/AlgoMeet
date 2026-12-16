@@ -90,6 +90,7 @@ export const submitCode = asyncHandler(async (req, res) => {
 
   const built = buildTestProgram(language, code, problem);
   let submission;
+  let hiddenDetails;
   // ? false when the runner itself failed: that isn't the user's attempt
   let graded = true;
 
@@ -98,7 +99,9 @@ export const submitCode = asyncHandler(async (req, res) => {
   } else {
     try {
       const run = await runOnJudge0(language, built.source);
-      const { results, ownOutput } = gradeOutput(run.output, problem);
+      const graded = gradeOutput(run.output, problem);
+      const { results, ownOutput } = graded;
+      hiddenDetails = graded.hiddenDetails;
       submission = {
         passed: results.filter((r) => r.passed).length,
         results,
@@ -126,7 +129,9 @@ export const submitCode = asyncHandler(async (req, res) => {
   if (session) {
     // ? keep the newest 20; $slice drops the oldest. The candidate's own debug
     // ? prints are shown live but not stored.
-    const toSave = { ...submission };
+    // ? hidden tests' details are saved for the interviewer's report, never
+    // ? returned here: the person submitting is usually the candidate
+    const toSave = { ...submission, ...(hiddenDetails ? { hiddenDetails } : {}) };
     delete toSave.ownOutput;
     await Session.updateOne(
       { _id: session._id },

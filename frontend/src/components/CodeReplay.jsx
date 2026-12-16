@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import Editor from "@monaco-editor/react";
-import { PauseIcon, PlayIcon, RotateCcwIcon } from "lucide-react";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  PauseIcon,
+  PlayIcon,
+  RotateCcwIcon,
+} from "lucide-react";
 import { LANGUAGE_CONFIG } from "@/data/problems";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/hooks/useTheme";
@@ -43,6 +49,12 @@ function CodeReplay({ snapshots, names = {} }) {
   }
 
   const current = snapshots[Math.min(index, last)];
+  // ? one snapshot back or forward, to read the code change by change
+  const step = (delta) => {
+    setIsPlaying(false);
+    setIndex((i) => Math.min(Math.max(i + delta, 0), last));
+  };
+
   const togglePlay = () => {
     if (playing) {
       setIsPlaying(false);
@@ -84,11 +96,33 @@ function CodeReplay({ snapshots, names = {} }) {
         />
       </div>
 
-      <div className="flex items-center gap-3">
-        <Button size="sm" className="gap-2" onClick={togglePlay}>
-          {playing ? <PauseIcon className="size-4" /> : <PlayIcon className="size-4" />}
-          {playing ? "Pause" : index >= last ? "Replay" : "Play"}
-        </Button>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-1">
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label="Previous step"
+            title="Previous step"
+            onClick={() => step(-1)}
+            disabled={index === 0}
+          >
+            <ChevronLeftIcon className="size-4" />
+          </Button>
+          <Button size="sm" className="gap-2" onClick={togglePlay}>
+            {playing ? <PauseIcon className="size-4" /> : <PlayIcon className="size-4" />}
+            {playing ? "Pause" : index >= last ? "Replay" : "Play"}
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label="Next step"
+            title="Next step"
+            onClick={() => step(1)}
+            disabled={index >= last}
+          >
+            <ChevronRightIcon className="size-4" />
+          </Button>
+        </div>
         <Button
           size="sm"
           variant="ghost"
@@ -110,7 +144,7 @@ function CodeReplay({ snapshots, names = {} }) {
             setIsPlaying(false);
             setIndex(Number(e.target.value));
           }}
-          className="flex-1 accent-primary"
+          className="flex-1 min-w-32 accent-primary"
           aria-label="Replay position"
         />
 
