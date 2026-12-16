@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import {
   CallControls,
   CallingState,
-  SpeakerLayout,
+  DefaultParticipantViewUI,
+  ParticipantView,
   useCallStateHooks,
 } from "@stream-io/video-react-sdk";
 import {
@@ -22,12 +23,14 @@ import "@stream-io/video-react-sdk/dist/css/styles.css";
 import "stream-chat-react/dist/css/v2/index.css";
 
 // ! must be rendered inside <StreamVideo> and <StreamCall>: the hooks read that call
-function VideoCallUI({ chatClient, channel }) {
+function VideoCallUI({ chatClient, channel, onLeave }) {
   const navigate = useNavigate();
   const { theme } = useTheme();
-  const { useCallCallingState, useParticipantCount } = useCallStateHooks();
+  const { useCallCallingState, useParticipantCount, useParticipants } =
+    useCallStateHooks();
   const callingState = useCallCallingState();
   const participantCount = useParticipantCount();
+  const participants = useParticipants();
   const [isChatOpen, setIsChatOpen] = useState(false);
 
   if (callingState === CallingState.JOINING) {
@@ -65,13 +68,27 @@ function VideoCallUI({ chatClient, channel }) {
           )}
         </div>
 
-        <div className="flex-1 min-h-0 rounded-lg overflow-hidden bg-muted/40">
-          <SpeakerLayout />
+        {/* ? a session is 1-on-1, so the two videos are stacked at equal height
+            (SpeakerLayout's spotlight pushed the second tile out of a narrow column) */}
+        <div className="flex-1 min-h-0 flex flex-col gap-3">
+          {participants.map((participant) => (
+            <div
+              key={participant.sessionId}
+              className="flex-1 min-h-0 rounded-lg overflow-hidden bg-muted/40"
+            >
+              {/* ! no per-person menu: its kick / block / mute-others actions don't belong
+                  in an interview; the host ends the session instead */}
+              <ParticipantView
+                participant={participant}
+                ParticipantViewUI={<DefaultParticipantViewUI showMenuButton={false} />}
+              />
+            </div>
+          ))}
         </div>
 
         <div className="rounded-lg border border-border bg-card p-3 flex justify-center">
-          {/* ? leaving only drops the call; the session stays active until the host ends it */}
-          <CallControls onLeave={() => navigate("/dashboard")} />
+          {/* ? the session page decides what leaving means (host may end the session) */}
+          <CallControls onLeave={onLeave ?? (() => navigate("/dashboard"))} />
         </div>
       </div>
 

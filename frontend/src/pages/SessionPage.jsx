@@ -134,6 +134,20 @@ function SessionPage() {
     endSessionMutation.mutate(id, { onSuccess: () => navigate("/dashboard") });
   };
 
+  // ! the red "leave call" button: the host is asked whether to end the session
+  // ! for both; Cancel just leaves (they can rejoin). The candidate always just leaves.
+  const handleLeaveCall = () => {
+    if (
+      isHost &&
+      session?.status === "active" &&
+      confirm("End this session for both of you? Cancel to just leave the call.")
+    ) {
+      endSessionMutation.mutate(id, { onSettled: () => navigate("/dashboard") });
+      return;
+    }
+    navigate("/dashboard");
+  };
+
   const header = (
     <div className="flex items-start justify-between gap-3">
       <div>
@@ -254,7 +268,11 @@ function SessionPage() {
               ) : (
                 <StreamVideo client={streamClient}>
                   <StreamCall call={call}>
-                    <VideoCallUI chatClient={chatClient} channel={channel} />
+                    <VideoCallUI
+                      chatClient={chatClient}
+                      channel={channel}
+                      onLeave={handleLeaveCall}
+                    />
                   </StreamCall>
                 </StreamVideo>
               )}
