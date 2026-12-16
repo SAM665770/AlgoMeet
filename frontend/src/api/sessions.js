@@ -36,12 +36,54 @@ export const sessionApi = {
     const response = await axiosInstance.get("/chats/token");
     return response.data;
   },
+
+  // ? interview report
+  updateNotes: async ({ id, notes }) => {
+    const response = await axiosInstance.patch(`/session/${id}/notes`, { notes });
+    return response.data;
+  },
+
+  saveSnapshots: async ({ id, snapshots }) => {
+    const response = await axiosInstance.post(`/session/${id}/snapshots`, { snapshots });
+    return response.data;
+  },
+
+  getReplay: async (id) => {
+    const response = await axiosInstance.get(`/session/${id}/replay`);
+    return response.data;
+  },
+
+  getRecordings: async (id) => {
+    const response = await axiosInstance.get(`/session/${id}/recordings`);
+    return response.data;
+  },
+
+  generateScorecard: async (id) => {
+    const response = await axiosInstance.post(`/session/${id}/scorecard/generate`);
+    return response.data;
+  },
+
+  saveScorecard: async ({ id, scorecard }) => {
+    const response = await axiosInstance.put(`/session/${id}/scorecard`, { scorecard });
+    return response.data;
+  },
 };
 
 export const codeApi = {
   // ? the backend forwards the code to Judge0 and returns { success, output, error }
   runCode: async ({ language, code }) => {
     const response = await axiosInstance.post("/code/run", { language, code });
+    return response.data;
+  },
+
+  // ? runs the problem's server-side tests (hidden ones included): { submission }
+  submitCode: async ({ language, code, problemId, sessionId }) => {
+    const response = await axiosInstance.post("/code/submit", {
+      language,
+      code,
+      problemId,
+      sessionId,
+    });
     return response.data;
   },
 };

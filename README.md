@@ -5,14 +5,22 @@
 ## Features
 
 - **Sign in** with Clerk (email or social login).
-- **Practice alone**: pick a problem, write code in a Monaco editor (the editor VS Code uses), run it, and get confetti when the tests pass.
+- **Practice alone**: pick a problem, write code in a Monaco editor (the editor VS Code uses), **Run** it, or **Submit** it against all test cases, hidden ones included.
+- **Hidden test cases, graded on the server**: the browser only ever sees the example tests; hidden tests report passed / failed, never their answers.
 - **Sessions (1-on-1 rooms)**:
-  - the host creates a session for a problem; it shows up live on everyone's dashboard;
+  - the host creates a session for a problem and a length (30 / 45 / 60 min); it shows up live on everyone's dashboard;
   - one other person can join (the join is atomic, so two people can't both grab the last seat);
-  - video call and chat (Stream);
-  - **shared editor**: both people see the same code, language and run output in real time;
-  - only the host can end the session; the other person is sent back to the dashboard automatically.
-- **Dashboard**: live sessions (Join / Rejoin / Full), your completed sessions, and counts.
+  - video call, chat and recording (Stream);
+  - **shared editor**: both people see the same code, language, run output and test results in real time;
+  - **session timer** from when the partner joins, on the server's clock, with a 5-minute warning;
+  - **private interviewer notes**, saved as the host types and never sent to the candidate;
+  - only the host can end the session.
+- **Interview report** after every session:
+  - **code replay**: play back how the code was written, step by step, with who typed what;
+  - the test results and every submission;
+  - **recordings** of the call;
+  - an **AI scorecard** (Google Gemini) drafted from the code, tests, chat and notes, which the interviewer edits and saves.
+- **Dashboard**: live sessions (Join / Rejoin / Full), your completed sessions with their reports, and counts.
 - Light and dark theme.
 
 ## Tech stack
@@ -21,10 +29,11 @@
 |---|---|
 | Frontend | React 19, Vite, Tailwind CSS 4, shadcn/ui, TanStack Query, React Router, Monaco editor, react-resizable-panels |
 | Backend | Node.js, Express 5, Mongoose (MongoDB) |
-| Auth | Clerk (frontend sign-in, backend `requireAuth`) |
+| Auth | Clerk (frontend sign-in; backend `clerkMiddleware` + `getAuth`, Bearer token) |
 | Video and chat | Stream Video + Stream Chat |
 | Background jobs | Inngest (Clerk user-created / user-deleted events) |
-| Code execution | Judge0, called by our backend |
+| Code execution | Judge0, called by our backend (runs and hidden tests) |
+| AI | Google Gemini (`@google/genai`, structured JSON output) for the scorecard |
 
 ## Architecture
 
@@ -56,9 +65,16 @@ All routes need a signed-in user, except `/health` and `/api/inngest`.
 | GET | `/api/session/my-recent` | Your 20 most recent completed sessions |
 | GET | `/api/session/:id` | One session with its host and participant |
 | POST | `/api/session/:id/join` | Join as the participant (atomic: only if active, empty and not your own) |
-| POST | `/api/session/:id/end` | Host only: mark completed, then delete the Stream call and channel |
+| POST | `/api/session/:id/end` | Host only: mark completed, end the Stream call (recordings kept) and freeze the chat |
+| PATCH | `/api/session/:id/notes` | Host only: save private notes |
+| POST | `/api/session/:id/snapshots` | Host or participant: save a batch of code snapshots for the replay |
+| GET | `/api/session/:id/replay` | Host or participant: all snapshots in time order |
+| GET | `/api/session/:id/recordings` | Host or participant: the call's recordings (fresh signed links) |
+| POST | `/api/session/:id/scorecard/generate` | Host only: AI draft of the scorecard (at most 3 per session) |
+| PUT | `/api/session/:id/scorecard` | Host only: save the reviewed scorecard |
 | GET | `/api/chats/token` | Stream token for the signed-in user |
 | POST | `/api/code/run` | Run code (`language`, `code`) on Judge0; 10 runs a minute per user |
+| POST | `/api/code/submit` | Run code against the problem's tests, hidden ones included (`problemId`, optional `sessionId` to save it) |
 | GET | `/health` | Health check |
 
 ## Running it locally
@@ -99,18 +115,19 @@ The live app runs as two services: the React app on **Vercel** and the API on **
 ```
 backend/src
   index.js                Express app: middleware, routes, production static files
-  lib/                    env, db, stream, inngest, judge0
+  lib/                    env, db, stream, inngest, judge0, testHarness, scorecard (Gemini)
+  data/problemTests.js    every problem's test cases, hidden ones included (server only)
   middlewares/            protectRoute (Clerk auth + load or create the Mongo user)
-  models/                 User, Session
-  controllers/, routes/   session, chat (Stream token), code (run)
+  models/                 User, Session, CodeSnapshot
+  controllers/, routes/   session (+ notes, replay, recordings, scorecard), chat (Stream token), code (run, submit)
 frontend/src
-  pages/                  Home, Dashboard, Problems, Problem (practice), Session
-  components/             dashboard cards, editor, output, problem, video call + chat
-  hooks/                  useSessions (TanStack Query), useStreamClient, useCodeSync, useTheme
+  pages/                  Home, Dashboard, Problems, Problem (practice), Session, SessionReport
+  components/             dashboard cards, editor, output + tests + notes, timer, video call + chat, replay, scorecard
+  hooks/                  useSessions (TanStack Query), useStreamClient, useCodeSync, useReplayRecorder, useTheme
   api/, lib/              API calls, axios (adds the Clerk token), Stream client, code runner
-  data/problems.js        problems, starter code and expected output
+  data/problems.js        problems, starter code and the examples' expected output
 ```
 
 More notes: [backend/README.md](backend/README.md) (user sync and the join race condition) and [docs/INTERVIEW_PREP.md](docs/INTERVIEW_PREP.md).
 
-Based on [talent-iq](https://github.com/burakorkmez/talent-iq) by Burak Orkmez; rebuilt with shadcn/ui and extended with a shared editor, a server-side code runner, an atomic join, Stream rollback and an auth fallback.
+Based on [talent-iq](https://github.com/burakorkmez/talent-iq) by Burak Orkmez; rebuilt with shadcn/ui and extended with a shared editor, a server-side code runner with hidden tests, code replay, a session timer, private notes, kept recordings, an AI scorecard, an atomic join, Stream rollback and an auth fallback.

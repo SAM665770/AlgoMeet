@@ -19,6 +19,7 @@ import {
 
 const display = { fontFamily: "'Space Grotesk', sans-serif" };
 const problems = Object.values(PROBLEMS);
+const DURATIONS = [30, 45, 60];
 
 function CreateSessionModal({
   isOpen,
@@ -30,7 +31,7 @@ function CreateSessionModal({
 }) {
   const handleProblemChange = (title) => {
     const problem = problems.find((p) => p.title === title);
-    setRoomConfig({ problemTitle: title, difficulty: problem.difficulty });
+    setRoomConfig({ ...roomConfig, problemTitle: title, difficulty: problem.difficulty });
   };
 
   return (
@@ -64,6 +65,27 @@ function CreateSessionModal({
             </Select>
           </div>
 
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-foreground">Length</label>
+            <Select
+              value={String(roomConfig.durationMinutes)}
+              onValueChange={(value) =>
+                setRoomConfig({ ...roomConfig, durationMinutes: Number(value) })
+              }
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {DURATIONS.map((minutes) => (
+                  <SelectItem key={minutes} value={String(minutes)}>
+                    {minutes} minutes
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
           {roomConfig.problemTitle && (
             <div className="flex gap-3 rounded-lg border border-chart-1/30 bg-chart-1/10 p-4">
               <Code2Icon className="size-5 text-chart-1 shrink-0 mt-0.5" />
@@ -73,6 +95,12 @@ function CreateSessionModal({
                   Problem:{" "}
                   <span className="font-medium text-foreground">
                     {roomConfig.problemTitle}
+                  </span>
+                </p>
+                <p className="text-muted-foreground">
+                  Timer:{" "}
+                  <span className="font-medium text-foreground">
+                    {roomConfig.durationMinutes} minutes, from when your partner joins
                   </span>
                 </p>
                 <p className="text-muted-foreground">

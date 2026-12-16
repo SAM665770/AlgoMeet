@@ -1,5 +1,14 @@
-import { ClockIcon, Code2Icon, LoaderIcon, TrophyIcon, UsersIcon } from "lucide-react";
+import { Link } from "react-router-dom";
+import {
+  ClockIcon,
+  Code2Icon,
+  FileTextIcon,
+  LoaderIcon,
+  TrophyIcon,
+  UsersIcon,
+} from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { capitalize, getDifficultyClass } from "@/lib/utils";
@@ -61,12 +70,15 @@ function RecentSessions({ sessions, isLoading }) {
                 </div>
 
                 <div className="flex items-center justify-between pt-3 border-t border-border">
-                  <span className="text-xs font-semibold uppercase text-muted-foreground">
-                    Completed
-                  </span>
                   <span className="text-xs text-muted-foreground">
                     {new Date(session.updatedAt).toLocaleDateString()}
                   </span>
+                  <Button asChild size="sm" variant="outline" className="gap-1.5 text-foreground">
+                    <Link to={`/session/${session._id}/report`}>
+                      <FileTextIcon className="size-4" />
+                      View report
+                    </Link>
+                  </Button>
                 </div>
               </div>
             ))
