@@ -140,9 +140,9 @@
     @apply font-sans;
     }
 }
-/* ? Stream's connection-quality dots next to a participant's name look like a
-   ? menu button, so hide them. Two classes so this wins over Stream's own CSS,
-   ? which loads after this file. */
-.str-video__participant-details .str-video__participant-details__connection-quality {
+/* ? Stream's speaking indicator (three bars) shows as three blue dots beside a
+   ? name when nobody talks, which looks like a menu button. Two classes so this
+   ? wins over Stream's own CSS, which loads after this file. */
+.str-video__participant-details .str-video__speech-indicator {
   display: none;
 }

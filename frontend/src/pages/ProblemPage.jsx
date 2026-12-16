@@ -11,6 +11,7 @@ import OutputPanel from "@/components/OutputPanel";
 import { executeCode, submitCode, testsPassed } from "@/lib/codeRunner";
 import { useQueryClient } from "@tanstack/react-query";
 import { useProblemProgress } from "@/hooks/useSessions";
+import { useCollapsiblePanel } from "@/hooks/useCollapsiblePanel";
 
 const triggerConfetti = () => {
   confetti({ particleCount: 80, spread: 250, origin: { x: 0.2, y: 0.6 } });
@@ -41,6 +42,7 @@ function ProblemWorkspace({ problem }) {
   const [submission, setSubmission] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [bottomTab, setBottomTab] = useState("output");
+  const outputPanel = useCollapsiblePanel(40);
 
   const handleLanguageChange = (newLanguage) => {
     setLanguage(newLanguage);
@@ -53,6 +55,7 @@ function ProblemWorkspace({ problem }) {
   const handleSubmit = async () => {
     setIsSubmitting(true);
     setBottomTab("tests");
+    outputPanel.expand();
     const result = await submitCode({ language, code, problemId: problem.id });
     setSubmission(result);
     setIsSubmitting(false);
@@ -71,6 +74,7 @@ function ProblemWorkspace({ problem }) {
     setIsRunning(true);
     setOutput(null);
     setBottomTab("output");
+    outputPanel.expand();
 
     const result = await executeCode(language, code);
     setOutput(result);
@@ -131,7 +135,7 @@ function ProblemWorkspace({ problem }) {
 
               <Separator className="h-1.5 bg-border hover:bg-primary transition-colors" />
 
-              <Panel defaultSize="30%" minSize="15%">
+              <Panel defaultSize="30%" minSize="15%" {...outputPanel.panelProps}>
                 <OutputPanel
                   output={output}
                   submission={submission}
@@ -139,6 +143,8 @@ function ProblemWorkspace({ problem }) {
                   showTests
                   tab={bottomTab}
                   onTabChange={setBottomTab}
+                  collapsed={outputPanel.collapsed}
+                  onToggleCollapsed={outputPanel.toggle}
                 />
               </Panel>
             </Group>
