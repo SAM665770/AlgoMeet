@@ -298,10 +298,16 @@ export const joinSession = asyncHandler(async (req, res) => {
   );
 
   // ! if null — session not found, full, ended, or user is the host
-  if (!session)
+  if (!session) {
+    // ? the candidate coming back: the seat is already theirs, so this is a
+    // ? rejoin, not an error (the timer keeps its original start)
+    const mine = await Session.findOne({ _id: id, status: "active", participant: userId });
+    if (mine) return res.status(200).json({ session: mine });
+
     return res
       .status(400)
       .json({ message: "Session not found, full, or already ended" });
+  }
 
   const channel = chatClient.channel("messaging", session.callId);
   await channel.addMembers([clerkId]);
