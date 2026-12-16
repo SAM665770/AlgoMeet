@@ -4,6 +4,7 @@ import { isSupportedLanguage, runOnJudge0 } from "../lib/judge0.js";
 import { buildTestProgram, gradeOutput } from "../lib/testHarness.js";
 import { findProblem } from "../data/problemTests.js";
 import { Session } from "../models/session.model.js";
+import { Progress } from "../models/progress.model.js";
 
 const MAX_CODE_LENGTH = 20000; // characters
 const RUNS_PER_MINUTE = 10;
@@ -89,6 +90,8 @@ export const submitCode = asyncHandler(async (req, res) => {
 
   const built = buildTestProgram(language, code, problem);
   let submission;
+  // ? false when the runner itself failed: that isn't the user's attempt
+  let graded = true;
 
   if (built.error) {
     submission = { passed: 0, results: [], error: built.error };
@@ -108,6 +111,7 @@ export const submitCode = asyncHandler(async (req, res) => {
     } catch (error) {
       console.log("Error submitting code:", error.message);
       submission = { passed: 0, results: [], error: runnerError(error) };
+      graded = false;
     }
   }
 
@@ -130,5 +134,36 @@ export const submitCode = asyncHandler(async (req, res) => {
     );
   }
 
+  if (!session && graded)
+    await recordProgress(req.user._id, problem.id, submission.passed === submission.total);
+
   res.status(200).json({ submission });
+});
+
+// ? solo practice only. A failure here is logged, never shown: the submission
+// ? result matters more than the solved mark.
+const recordProgress = async (userId, problemId, accepted) => {
+  try {
+    await Progress.updateOne(
+      { user: userId, problemId },
+      { $inc: { attempts: 1 } },
+      { upsert: true },
+    );
+    // ? the solved:false filter keeps the first solve date
+    if (accepted)
+      await Progress.updateOne(
+        { user: userId, problemId, solved: false },
+        { $set: { solved: true, solvedAt: new Date() } },
+      );
+  } catch (error) {
+    console.log("Error saving progress:", error.message);
+  }
+};
+
+// ? the signed-in user's practice progress, for the problem list
+export const getProgress = asyncHandler(async (req, res) => {
+  const progress = await Progress.find({ user: req.user._id })
+    .select("problemId solved solvedAt attempts -_id")
+    .lean();
+  res.status(200).json({ progress });
 });

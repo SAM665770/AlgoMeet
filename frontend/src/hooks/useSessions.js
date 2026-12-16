@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { sessionApi } from "@/api/sessions";
+import { codeApi, sessionApi } from "@/api/sessions";
 
 const errorMessage = (error, fallback) =>
   error.response?.data?.message || fallback;
@@ -120,3 +120,13 @@ export const useEndSession = () => {
       toast.error(errorMessage(error, "Failed to end session")),
   });
 };
+
+// ? practice progress as { [problemId]: { solved, attempts, solvedAt } };
+// ? ProblemPage refreshes it after each Submit
+export const useProblemProgress = () =>
+  useQuery({
+    queryKey: ["problemProgress"],
+    queryFn: codeApi.getProgress,
+    select: (data) =>
+      Object.fromEntries(data.progress.map((p) => [p.problemId, p])),
+  });

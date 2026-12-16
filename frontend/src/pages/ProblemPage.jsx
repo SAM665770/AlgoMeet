@@ -9,6 +9,8 @@ import ProblemDescription from "@/components/ProblemDescription";
 import CodeEditorPanel from "@/components/CodeEditorPanel";
 import OutputPanel from "@/components/OutputPanel";
 import { executeCode, submitCode, testsPassed } from "@/lib/codeRunner";
+import { useQueryClient } from "@tanstack/react-query";
+import { useProblemProgress } from "@/hooks/useSessions";
 
 const triggerConfetti = () => {
   confetti({ particleCount: 80, spread: 250, origin: { x: 0.2, y: 0.6 } });
@@ -30,6 +32,8 @@ function ProblemPage() {
 
 function ProblemWorkspace({ problem }) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { data: progress } = useProblemProgress();
   const [language, setLanguage] = useState("javascript");
   const [code, setCode] = useState(problem.starterCode.javascript);
   const [output, setOutput] = useState(null);
@@ -52,6 +56,8 @@ function ProblemWorkspace({ problem }) {
     const result = await submitCode({ language, code, problemId: problem.id });
     setSubmission(result);
     setIsSubmitting(false);
+    // ? the server saved this attempt; refresh the solved marks
+    queryClient.invalidateQueries({ queryKey: ["problemProgress"] });
 
     if (result.total > 0 && result.passed === result.total) {
       triggerConfetti();
@@ -102,6 +108,7 @@ function ProblemWorkspace({ problem }) {
               currentProblemId={problem.id}
               onProblemChange={(newId) => navigate(`/problem/${newId}`)}
               allProblems={Object.values(PROBLEMS)}
+              progress={progress}
             />
           </Panel>
 

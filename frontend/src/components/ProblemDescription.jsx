@@ -1,3 +1,4 @@
+import { CircleCheckIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   Select,
@@ -30,6 +31,7 @@ function ProblemDescription({
   currentProblemId,
   onProblemChange,
   allProblems,
+  progress,
 }) {
   if (!problem) return null;
 
@@ -47,7 +49,15 @@ function ProblemDescription({
                 {problem.difficulty}
               </Badge>
             </div>
-            <p className="text-muted-foreground">{problem.category}</p>
+            <div className="flex items-center gap-3">
+              <p className="text-muted-foreground">{problem.category}</p>
+              {progress?.[problem.id]?.solved && (
+                <span className="flex items-center gap-1 text-sm font-medium text-chart-1">
+                  <CircleCheckIcon className="size-4" />
+                  Solved
+                </span>
+              )}
+            </div>
           </>
         )}
 
@@ -60,6 +70,7 @@ function ProblemDescription({
               <SelectContent>
                 {allProblems.map((p) => (
                   <SelectItem key={p.id} value={p.id}>
+                    {progress?.[p.id]?.solved ? "✓ " : ""}
                     {p.title} - {p.difficulty}
                   </SelectItem>
                 ))}

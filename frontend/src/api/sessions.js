@@ -94,4 +94,10 @@ export const codeApi = {
     });
     return response.data;
   },
+
+  // ? the signed-in user's practice progress: { progress: [{ problemId, solved, ... }] }
+  getProgress: async () => {
+    const response = await axiosInstance.get("/code/progress");
+    return response.data;
+  },
 };
