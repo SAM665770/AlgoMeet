@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   CallControls,
   CallingState,
   DefaultParticipantViewUI,
+  hasScreenShare,
   ParticipantView,
   useCallStateHooks,
 } from "@stream-io/video-react-sdk";
@@ -15,7 +16,14 @@ import {
   Thread,
   Window,
 } from "stream-chat-react";
-import { Loader2Icon, MessageSquareIcon, UsersIcon, XIcon } from "lucide-react";
+import {
+  Loader2Icon,
+  MaximizeIcon,
+  MessageSquareIcon,
+  MonitorUpIcon,
+  UsersIcon,
+  XIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/hooks/useTheme";
 
@@ -32,6 +40,10 @@ function VideoCallUI({ chatClient, channel, onLeave }) {
   const participantCount = useParticipantCount();
   const participants = useParticipants();
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const screenRef = useRef(null);
+
+  // ! someone sharing their screen: it gets the big tile, cameras go small below
+  const sharer = participants.find(hasScreenShare);
 
   if (callingState === CallingState.JOINING) {
     return (
@@ -68,10 +80,50 @@ function VideoCallUI({ chatClient, channel, onLeave }) {
           )}
         </div>
 
+        {/* ? a shared screen. Your own share shows a note instead of itself,
+            ? which would be a picture of a picture of a picture */}
+        {sharer && (
+          <div
+            ref={screenRef}
+            className={`${isChatOpen ? "h-2/5 shrink-0" : "flex-[3]"} min-h-0 relative rounded-lg overflow-hidden bg-black`}
+          >
+            {sharer.isLocalParticipant ? (
+              <div className="h-full flex flex-col items-center justify-center gap-2 text-center p-4">
+                <MonitorUpIcon className="size-8 text-primary" />
+                <p className="text-sm text-white">You're sharing your screen</p>
+              </div>
+            ) : (
+              <>
+                <ParticipantView
+                  participant={sharer}
+                  trackType="screenShareTrack"
+                  ParticipantViewUI={null}
+                />
+                <span className="absolute left-2 bottom-2 rounded bg-black/60 px-2 py-0.5 text-xs text-white">
+                  {sharer.name || "Your partner"}'s screen
+                </span>
+                <button
+                  onClick={() => screenRef.current?.requestFullscreen?.()}
+                  className="absolute right-2 top-2 rounded-md bg-black/60 p-1.5 text-white hover:bg-black/80"
+                  aria-label="Show the shared screen full size"
+                  title="Full size"
+                >
+                  <MaximizeIcon className="size-4" />
+                </button>
+              </>
+            )}
+          </div>
+        )}
+
         {/* ? a session is 1-on-1, so the two videos are stacked at equal height
-            (SpeakerLayout's spotlight pushed the second tile out of a narrow column) */}
+            (SpeakerLayout's spotlight pushed the second tile out of a narrow column);
+            while a screen is shared they sit side by side in a short row */}
         <div
-          className={`${isChatOpen ? "h-2/5 shrink-0" : "flex-1"} min-h-0 flex flex-col gap-3`}
+          className={
+            sharer
+              ? "h-28 shrink-0 grid grid-cols-2 gap-3"
+              : `${isChatOpen ? "h-2/5 shrink-0" : "flex-1"} min-h-0 flex flex-col gap-3`
+          }
         >
           {participants.map((participant) => (
             <div
