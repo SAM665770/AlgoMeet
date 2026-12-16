@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useUser } from "@clerk/clerk-react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { StreamCall, StreamVideo } from "@stream-io/video-react-sdk";
 import {
+  LinkIcon,
   Loader2Icon,
   LogOutIcon,
   PhoneOffIcon,
@@ -39,6 +40,8 @@ const display = { fontFamily: "'Space Grotesk', sans-serif" };
 function SessionPage() {
   const navigate = useNavigate();
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const invite = searchParams.get("invite") || undefined; // ? private sessions' link
   const { user } = useUser();
 
   const {
@@ -47,7 +50,7 @@ function SessionPage() {
     isLoading: loadingSession,
     isError,
     refetch,
-  } = useSessionById(id);
+  } = useSessionById(id, invite);
   const joinSessionMutation = useJoinSession();
   const endSessionMutation = useEndSession();
 
@@ -131,11 +134,14 @@ function SessionPage() {
     if (joinRequested.current) return; // ? only once, even while the session is polled
 
     joinRequested.current = true;
-    joinSessionMutation.mutate(id, {
-      onSuccess: () => refetch(),
-      onError: () => navigate("/dashboard"), // ? full or ended
-    });
-  }, [session, user, loadingSession, isHost, isParticipant, id, joinSessionMutation, refetch, navigate]);
+    joinSessionMutation.mutate(
+      { id, invite },
+      {
+        onSuccess: () => refetch(),
+        onError: () => navigate("/dashboard"), // ? full, ended, or a wrong invite
+      },
+    );
+  }, [session, user, loadingSession, isHost, isParticipant, id, invite, joinSessionMutation, refetch, navigate]);
 
   // ! the session ended (the page polls every 5 s): the host goes to the
   // ! interview report, the candidate back to the dashboard
@@ -223,6 +229,17 @@ function SessionPage() {
     navigate("/dashboard");
   };
 
+  // ! private session: the host shares this link; it's the only way in
+  const copyInviteLink = async () => {
+    const link = `${window.location.origin}/session/${id}?invite=${session.inviteCode}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      toast.success("Invite link copied. Send it to your candidate.");
+    } catch {
+      window.prompt("Copy this invite link:", link); // ? clipboard blocked
+    }
+  };
+
   const header = (
     <div className="flex items-start justify-between gap-3">
       <div>
@@ -260,6 +277,12 @@ function SessionPage() {
           <Badge variant="outline" className={getDifficultyClass(session.difficulty)}>
             {capitalize(session.difficulty)}
           </Badge>
+        )}
+        {isHost && session?.status === "active" && session.inviteCode && !session.participant && (
+          <Button size="sm" variant="outline" className="gap-2" onClick={copyInviteLink}>
+            <LinkIcon className="size-4" />
+            Copy invite link
+          </Button>
         )}
         {isHost && session?.status === "active" && (
           <Button

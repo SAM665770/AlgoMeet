@@ -4,6 +4,7 @@ import {
   Code2Icon,
   CrownIcon,
   LoaderIcon,
+  LockIcon,
   SparklesIcon,
   UsersIcon,
   ZapIcon,
@@ -70,6 +71,12 @@ function ActiveSessions({ sessions, isLoading, isUserInSession }) {
                         >
                           {capitalize(session.difficulty)}
                         </Badge>
+                        {session.isPrivate && (
+                          <LockIcon
+                            className="size-3.5 text-muted-foreground shrink-0"
+                            aria-label="Private: invite link only"
+                          />
+                        )}
                       </div>
                       <div className="flex items-center gap-4 text-sm text-muted-foreground">
                         <span className="flex items-center gap-1.5">

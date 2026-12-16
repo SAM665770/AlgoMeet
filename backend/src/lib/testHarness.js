@@ -219,7 +219,8 @@ const sameValue = (actual, expected, problem) =>
  */
 export const gradeOutput = (stdout, problem) => {
   const lines = new Map();
-  for (const line of (stdout || "").split("\n")) {
+  // ? \r\n too: Python and Java print it on Windows
+  for (const line of (stdout || "").split(/\r?\n/)) {
     const match = line.match(new RegExp(`^${MARK}(\\d+) (.*)$`));
     if (match) lines.set(Number(match[1]), match[2]);
   }
@@ -254,7 +255,7 @@ export const gradeOutput = (stdout, problem) => {
 
   // ? whatever the candidate printed themselves (their own debug output)
   const ownOutput = (stdout || "")
-    .split("\n")
+    .split(/\r?\n/)
     .filter((line) => !line.startsWith(MARK))
     .join("\n")
     .trim()

@@ -34,10 +34,10 @@ export const useMyRecentSessions = () =>
     queryFn: sessionApi.getMyRecentSessions,
   });
 
-export const useSessionById = (id) =>
+export const useSessionById = (id, invite) =>
   useQuery({
     queryKey: ["session", id],
-    queryFn: () => sessionApi.getSessionById(id),
+    queryFn: () => sessionApi.getSessionById(id, invite),
     enabled: !!id,
     // ? poll so the participant notices when the host ends the session
     refetchInterval: 5000,

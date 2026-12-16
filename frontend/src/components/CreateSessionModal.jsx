@@ -42,7 +42,7 @@ function CreateSessionModal({
             Create New Session
           </DialogTitle>
           <DialogDescription>
-            Pick a problem. Anyone on the dashboard can join as your partner.
+            Pick a problem and how your candidate joins.
           </DialogDescription>
         </DialogHeader>
 
@@ -89,6 +89,22 @@ function CreateSessionModal({
           <label className="flex items-start gap-3 rounded-lg border border-border p-3 cursor-pointer">
             <input
               type="checkbox"
+              checked={roomConfig.isPrivate}
+              onChange={(e) => setRoomConfig({ ...roomConfig, isPrivate: e.target.checked })}
+              className="mt-1 size-4 accent-primary"
+            />
+            <span className="text-sm">
+              <span className="font-medium text-foreground">Private (invite link only)</span>
+              <span className="block text-muted-foreground">
+                Hidden from the lobby. You get a link to send your candidate; nobody else can
+                join. Untick to let anyone on the dashboard join.
+              </span>
+            </span>
+          </label>
+
+          <label className="flex items-start gap-3 rounded-lg border border-border p-3 cursor-pointer">
+            <input
+              type="checkbox"
               checked={roomConfig.focusMode}
               onChange={(e) => setRoomConfig({ ...roomConfig, focusMode: e.target.checked })}
               className="mt-1 size-4 accent-primary"
@@ -117,6 +133,12 @@ function CreateSessionModal({
                   Timer:{" "}
                   <span className="font-medium text-foreground">
                     {roomConfig.durationMinutes} minutes, from when your partner joins
+                  </span>
+                </p>
+                <p className="text-muted-foreground">
+                  Who can join:{" "}
+                  <span className="font-medium text-foreground">
+                    {roomConfig.isPrivate ? "only people with your invite link" : "anyone on the dashboard"}
                   </span>
                 </p>
                 <p className="text-muted-foreground">

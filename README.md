@@ -9,6 +9,7 @@
 - **Hidden test cases, graded on the server**: the browser only ever sees the example tests; hidden tests report passed / failed, never their answers.
 - **Sessions (1-on-1 rooms)**:
   - the host creates a session for a problem and a length (30 / 45 / 60 min); it shows up live on everyone's dashboard;
+  - **private by default**: only someone with the host's invite link can see or join it (public sessions show in everyone's lobby);
   - one other person can join (the join is atomic, so two people can't both grab the last seat);
   - video call, chat and recording (Stream);
   - **shared editor**: both people see the same code, language, run output and test results in real time;
@@ -63,11 +64,12 @@ All routes need a signed-in user, except `/health` and `/api/inngest`.
 
 | Method | Route | What it does |
 |---|---|---|
-| POST | `/api/session` | Create a session (`problemTitle`, `difficulty`): DB row + Stream call + chat channel; deletes the DB row again if Stream fails |
-| GET | `/api/session/active` | Up to 20 active sessions, newest first |
+| POST | `/api/session` | Create a session (`problemTitle`, `difficulty`, `durationMinutes`, `focusMode`, `isPrivate`): DB row + Stream call + chat channel; deletes the DB row again if Stream fails |
+| GET | `/api/session/active` | Up to 20 active sessions, newest first: public ones plus private ones you're in |
 | GET | `/api/session/my-recent` | Your 20 most recent completed sessions |
-| GET | `/api/session/:id` | One session with its host and participant |
-| POST | `/api/session/:id/join` | Join as the participant (atomic: only if active, empty and not your own) |
+| GET | `/api/session/:id` | One session with its host and participant (private: members, or `?invite=<code>`) |
+| POST | `/api/session/:id/join` | Join as the participant (atomic: only if active, empty, not your own, and with the right `invite` if private) |
+| POST | `/api/session/:id/focus-events` | Candidate only, focus mode: record leaving the tab, window or fullscreen |
 | POST | `/api/session/:id/end` | Host only: mark completed, end the Stream call (recordings kept) and freeze the chat |
 | PATCH | `/api/session/:id/notes` | Host only: save private notes |
 | POST | `/api/session/:id/snapshots` | Host or participant: save a batch of code snapshots for the replay |
@@ -99,7 +101,14 @@ You need free accounts on [Clerk](https://clerk.com), [MongoDB Atlas](https://ww
    npm run dev               # http://localhost:5173
    ```
 3. **Inngest (optional locally):** `npx inngest-cli@latest dev`. Without it, the backend creates a new user on their first request instead.
-4. To try a session, sign in with two different accounts, for example in a normal window and a private window.
+4. To try a session, sign in with two different accounts, for example in a normal window and a private window. Sessions are private by default: copy the invite link from the session header into the second window.
+5. **Tests:** `cd backend && npm test` (unit tests, plus known-good solutions run through the test harness with real Node, Python and Java when installed). `node tools/problems/generate.mjs --check` checks the generated problem files.
+
+## CI
+
+GitHub Actions (`.github/workflows/`):
+- **CI**, on every pull request and push to `main`: backend tests (with Python and Java installed), frontend lint and build, and the generated-problems check.
+- **Keep the API awake**: pings `/health` every 10 minutes from 07:30 to 00:30 IST, so Render's free plan doesn't sleep (a cold start takes about 50 seconds). It can also be run by hand from the Actions tab before a demo.
 
 ## Deploying
 
