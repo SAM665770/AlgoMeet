@@ -36,7 +36,7 @@ function CreateSessionModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle style={display} className="text-2xl">
             Create New Session
@@ -46,44 +46,48 @@ function CreateSessionModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">
-              Problem <span className="text-destructive">*</span>
-            </label>
-            <Select value={roomConfig.problemTitle} onValueChange={handleProblemChange}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Choose a coding problem..." />
-              </SelectTrigger>
-              <SelectContent>
-                {problems.map((problem) => (
-                  <SelectItem key={problem.id} value={problem.title}>
-                    {problem.title} ({problem.difficulty})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+        <div className="space-y-3">
+          {/* ? problem and length side by side keep the dialog short enough
+              ? to fit a laptop screen */}
+          <div className="grid grid-cols-1 sm:grid-cols-[1fr_9rem] gap-3">
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground">
+                Problem <span className="text-destructive">*</span>
+              </label>
+              <Select value={roomConfig.problemTitle} onValueChange={handleProblemChange}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Choose a coding problem..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {problems.map((problem) => (
+                    <SelectItem key={problem.id} value={problem.title}>
+                      {problem.title} ({problem.difficulty})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">Length</label>
-            <Select
-              value={String(roomConfig.durationMinutes)}
-              onValueChange={(value) =>
-                setRoomConfig({ ...roomConfig, durationMinutes: Number(value) })
-              }
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {DURATIONS.map((minutes) => (
-                  <SelectItem key={minutes} value={String(minutes)}>
-                    {minutes} minutes
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground">Length</label>
+              <Select
+                value={String(roomConfig.durationMinutes)}
+                onValueChange={(value) =>
+                  setRoomConfig({ ...roomConfig, durationMinutes: Number(value) })
+                }
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {DURATIONS.map((minutes) => (
+                    <SelectItem key={minutes} value={String(minutes)}>
+                      {minutes} minutes
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           <label className="flex items-start gap-3 rounded-lg border border-border p-3 cursor-pointer">
@@ -96,8 +100,7 @@ function CreateSessionModal({
             <span className="text-sm">
               <span className="font-medium text-foreground">Private (invite link only)</span>
               <span className="block text-muted-foreground">
-                Hidden from the lobby. You get a link to send your candidate; nobody else can
-                join. Untick to let anyone on the dashboard join.
+                Hidden from the lobby. Only people with your link can join.
               </span>
             </span>
           </label>
@@ -112,46 +115,26 @@ function CreateSessionModal({
             <span className="text-sm">
               <span className="font-medium text-foreground">Focus mode</span>
               <span className="block text-muted-foreground">
-                Your partner works in fullscreen. If they switch tabs, leave the window or
-                exit fullscreen, they get a warning and you get an alert.
+                Your partner works in fullscreen; you get an alert if they leave it or switch
+                tabs.
               </span>
             </span>
           </label>
 
           {roomConfig.problemTitle && (
-            <div className="flex gap-3 rounded-lg border border-chart-1/30 bg-chart-1/10 p-4">
+            <div className="flex gap-3 rounded-lg border border-chart-1/30 bg-chart-1/10 px-4 py-3">
               <Code2Icon className="size-5 text-chart-1 shrink-0 mt-0.5" />
-              <div className="text-sm space-y-1">
-                <p className="font-semibold text-foreground">Room summary</p>
-                <p className="text-muted-foreground">
-                  Problem:{" "}
-                  <span className="font-medium text-foreground">
-                    {roomConfig.problemTitle}
-                  </span>
-                </p>
-                <p className="text-muted-foreground">
-                  Timer:{" "}
-                  <span className="font-medium text-foreground">
-                    {roomConfig.durationMinutes} minutes, from when your partner joins
-                  </span>
-                </p>
-                <p className="text-muted-foreground">
-                  Who can join:{" "}
-                  <span className="font-medium text-foreground">
-                    {roomConfig.isPrivate ? "only people with your invite link" : "anyone on the dashboard"}
-                  </span>
-                </p>
-                <p className="text-muted-foreground">
-                  Focus mode:{" "}
-                  <span className="font-medium text-foreground">
-                    {roomConfig.focusMode ? "on" : "off"}
-                  </span>
-                </p>
-                <p className="text-muted-foreground">
-                  Max participants:{" "}
-                  <span className="font-medium text-foreground">2 (1-on-1)</span>
-                </p>
-              </div>
+              <p className="text-sm text-muted-foreground">
+                <span className="font-medium text-foreground">{roomConfig.problemTitle}</span>
+                {" · "}
+                {roomConfig.durationMinutes} min from when your partner joins
+                {" · "}
+                {roomConfig.isPrivate ? "invite link only" : "open to the dashboard"}
+                {" · "}
+                focus mode {roomConfig.focusMode ? "on" : "off"}
+                {" · "}
+                1-on-1
+              </p>
             </div>
           )}
         </div>
