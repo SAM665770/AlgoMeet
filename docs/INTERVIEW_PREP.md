@@ -4,6 +4,134 @@ This is about **decisions**, not code. For each topic there's a short answer you
 
 A rule that works in every answer: **say what you chose, what you didn't choose, and what you'd give up.** That's what makes an answer sound like real engineering and not a feature list.
 
+The first part is the 15 questions almost every interviewer asks about a project, answered the way you'd actually talk. Sections 1 to 9 after it go deeper on the parts they're most likely to dig into.
+
+---
+
+## The 15 questions
+
+### 1. Explain your project in 60 seconds.
+> So, AlgoMeet is a platform for running coding interviews online. The interviewer creates a session, picks a problem, and sends the candidate a private link. Once they join, they're on a video call together, with chat and a shared code editor where they can both see the code and run it in JavaScript, Python or Java.
+>
+> When the candidate submits, it's checked on the server against hidden test cases, so they can't just peek at the answers. The interviewer has private notes and a timer while it's going on. And when it's over, they get a report: they can replay how the code was written, see the test results and the recording, and get an AI-drafted scorecard, which they review and edit before saving.
+>
+> There's also a practice mode with 50 problems, and it tracks what you've solved, a bit like LeetCode. It's built with React, Node and MongoDB, and it's live on Vercel and Render.
+
+### 2. What problem are you solving?
+> Online coding interviews are usually spread across three or four tools. You've got a Zoom call, some shared editor, and the interviewer scribbling notes in a doc. And once the call ends, the interviewer mostly remembers the final answer, not how the candidate got there, which is actually the part that matters.
+>
+> So I wanted to put all of it in one place, and leave the interviewer with a proper record at the end instead of just a memory.
+
+### 3. Why did you choose this project?
+*(Use your real reason here. If it's true for you, something like this works:)*
+> Two reasons, really. One, as a fresher I'm on the candidate side of coding interviews myself, so I know how clunky they can be. And two, I wanted something that would make me deal with the hard parts of real apps: live video, two people editing the same thing, running someone else's code safely, and AI. A to-do app doesn't give you any of that.
+
+### 4. Why did you choose this tech stack?
+> I went with JavaScript on both sides, React and Node, mainly so I could move fast as one person without switching languages all the time.
+>
+> For the things that are really hard to build well, I used services instead of building them myself. Clerk handles login, because I didn't want to store passwords. Stream does the video and chat, because video calling across office firewalls is a whole project on its own. And Judge0 runs the code in a sandbox, because running a stranger's code on my own server would be a really bad idea.
+>
+> The database is MongoDB. Honestly, that came with the starter project, and it fit well, because a session is basically one document. But I'd be just as happy with SQL here, and I can explain the trade-off if you want.
+
+*(Section 2 below has the "why not X" for each one, and the MongoDB vs SQL answer.)*
+
+### 5. How does your system work, step by step?
+Walk them through one interview, start to finish:
+> 1. The interviewer signs in and creates a session for a problem. The server saves it, sets up the video call and chat room, and gives the interviewer a private invite link.
+> 2. The candidate opens the link and joins. The server checks the invite code and takes the one candidate seat in a single step, so two people can't both grab it.
+> 3. Both browsers connect to the video call. Whatever one person types in the editor is sent to the other over that same connection.
+> 4. When they click Run, the code goes to my backend, which checks it and passes it on to Judge0. Judge0 runs it in a sandbox and the output comes back to both of them.
+> 5. When they click Submit, the server wraps their function in a small test runner, runs all the test cases in one go, and only tells the browser pass or fail for the hidden ones.
+> 6. In the background, the editor saves snapshots of the code every few seconds, which is what the replay uses later.
+> 7. The interviewer ends it. The call is closed but the recording is kept, and the interviewer lands on the report page with the replay, results, notes and the AI draft.
+
+### 6. What's the most important feature, and how did you build it?
+> I'd say the hidden test cases, because that's what turns it from a shared editor into an actual interview tool.
+>
+> The idea is simple: the answers should never leave the server. So the test cases only live on the backend. When you submit, the server adds a small piece of code around your function that calls it once per test and prints each result with a special marker. It runs all of that in a single go on Judge0, then reads the marked lines back and compares them to the answers.
+>
+> For the sample tests you see everything, like on LeetCode. For the hidden ones, the browser only ever gets "passed" or "failed", so even if you open the developer tools, there's nothing to find.
+>
+> The tricky bit was doing it for three languages. Java in particular, because it needs types for everything and Judge0 expects a specific class name.
+
+### 7. What challenges did you face?
+> A few big ones:
+> - **Two people joining the same interview at the same moment.** Both could get in, and one would overwrite the other.
+> - **Keeping two editors in sync.** My first version made the browsers echo each other's code back and forth forever.
+> - **Running code at all.** The free code runner the starter project used shut off its public access in early 2026, so running code just stopped working one day.
+> - **A login bug that only happened on my laptop.** Every request came back as unauthorized, and it turned out to be my laptop's clock.
+> - **Keeping private stuff private.** The interviewer's notes, the scorecard and the invite code must never reach the candidate, not even by accident when I add a new feature later.
+
+### 8. How did you solve those challenges?
+> - **The join problem:** I stopped doing "read, check, then save", and made the database do the check and the save in one step. Basically, "give this person the seat only if it's still empty." Only one request can win; the other gets a clear message.
+> - **The echo:** each browser only sends changes its own user made, never changes it just received.
+> - **The code runner:** I moved code running behind my own backend and switched to Judge0. That also let me add limits, like 10 runs a minute per person, and now the provider sits in one file, so I can swap it easily.
+> - **The clock bug:** I logged the exact reason the login check was failing, and it said the token "wasn't active yet". My clock was about 41 seconds slow, so the tokens looked like they came from the future. I allowed a small tolerance in development only, and I made the timer and the replay use the server's time instead of the laptop's.
+> - **Privacy:** I set those fields to be hidden by default in the database layer. Any code that wants them has to ask for them explicitly, so a new feature can't leak them by accident.
+
+### 9. What did YOU specifically build, versus what was reused?
+Be straight about this. Interviewers respect it, and they often find the tutorial anyway.
+> I started from an open-source tutorial project called talent-iq to learn the stack. What came from there was the basic skeleton: login with Clerk, syncing users, a simple video call and chat, and creating and joining sessions.
+>
+> On top of that I rebuilt the whole UI, and added pretty much everything that makes it an interview tool: the shared editor, safe joining, private invite links, the move to Judge0 for running code, hidden test cases in three languages, the replay, private notes, the timer, recordings on the report, the AI scorecard, focus mode, automatic clean-up of abandoned sessions, the 50 problems and the script that generates them, progress tracking, automated tests and CI, and the deployment.
+>
+> And to be fully upfront, I used an AI coding assistant heavily for all of that. The decisions and the checking were mine, and the typing was mostly the AI's. *(Section 4 below covers how to say this well.)*
+
+### 10. How did you test your system?
+> On three levels.
+>
+> There's an automated test suite, around 170 tests, that runs on every pull request through GitHub Actions. It covers the grading logic, the checks on the AI's output, all 50 problems, and real solutions actually run in JavaScript, Python and Java. I don't merge anything until it's green.
+>
+> For bigger features that touch the database, like joining, invite links or progress tracking, I ran scripts against the real database with throwaway accounts that get deleted afterwards. That way I'm testing what really happens, not just a mock.
+>
+> And then plain manual testing: two accounts, one in a private window, going through a full interview end to end.
+>
+> One thing I liked: the tests actually caught a real bug. On Windows, Python and Java end their lines differently, and my grader was misreading every result because of that.
+
+### 11. How would you scale this system?
+> The video and chat already scale, because Stream runs them. My backend doesn't keep anyone's login in memory, so I can run several copies of it behind a load balancer. That part's easy.
+>
+> The first thing that would actually break is running code. I'm on the free public Judge0, so I'd move to a paid plan or host it myself, and put submissions in a queue so a rush of people waits a few seconds instead of failing.
+>
+> After that: a couple of things live in one server's memory right now, like the "10 runs a minute" limit. With several servers I'd move those to Redis, so they share one count. And pages currently check with the server every few seconds for updates. At scale I'd switch that to the server pushing updates instead.
+
+*(Section 5 below has the full list.)*
+
+### 12. What happens if many users use it at the same time?
+This one is about things clashing, not just load.
+> A few things are designed for exactly that:
+> - **Two people joining the same session at once:** only one can win, because the database checks and fills the seat in one step.
+> - **Lots of people running code:** each person is limited to 10 runs a minute, so one person can't hog the shared code runner.
+> - **The same person submitting twice in parallel:** progress has a "one row per user per problem" rule in the database, so it can't create duplicates.
+> - **Both people typing in the editor at the same moment:** this is the honest weak spot. It's "last write wins", so one person's edit can overwrite the other's. It's fine when people take turns, which they usually do in an interview. The proper fix is a CRDT, like the one Google Docs-style editors use, and that's next on my list.
+
+### 13. How is your project different from existing solutions?
+> I'm not going to pretend I'm competing with HackerRank or CoderPad. They're big paid products. But compared to what a lot of smaller companies and college placement cells actually use, which is Zoom plus a shared doc, it puts everything in one place. And it does a few things I think are actually useful:
+> - a **replay** of how the code was written, not just the final answer;
+> - an **AI draft scorecard** that the interviewer has to review, so the AI saves time but never makes the decision;
+> - **focus mode**, which shows the interviewer when the candidate leaves the tab;
+> - and it's free, and the code is public on GitHub.
+>
+> And compared to LeetCode, LeetCode is just practice. This is built around two people in a live interview.
+
+### 14. What are the limitations of your project?
+Say these yourself before they find them; it shows maturity.
+> - The editor is "last write wins", not true real-time merging, so two people typing at the exact same moment can clash.
+> - The backend is on a free plan, so if nobody's used it in a while, the first request takes about 50 seconds while it wakes up.
+> - The code runner is a free public one, so it can be slow at busy times.
+> - Focus mode can't see a phone or a second laptop. It shows when someone leaves the tab; it doesn't prove cheating.
+> - The AI scorecard is only a draft and can be wrong. That's exactly why a human has to review it.
+> - There are 50 problems, but none with trees or linked lists yet, because the test runner would need to build those in all three languages.
+
+### 15. What would you improve with more time?
+> First, proper real-time editing, so two people can type at once without overwriting each other. There's a well-known library for that, Yjs.
+>
+> Second, moving the problems into the database with a small admin page, so an interviewer can add their own questions without me releasing a new version.
+>
+> Third, tree and linked-list problems, since they come up a lot in real interviews.
+>
+> And on the technical side, replacing the "check every few seconds" updates with the server pushing changes, and a queue in front of the code runner so it holds up under load.
+
 ---
 
 ## 1. What problem does this solve?
