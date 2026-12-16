@@ -1,4 +1,5 @@
 import { ENV } from "./env.js";
+import { stripPublicClasses } from "./testHarness.js";
 
 // ! Judge0 language ids (GET https://ce.judge0.com/languages)
 const LANGUAGES = {
@@ -20,7 +21,8 @@ const prepareJava = (code) => {
   );
   if (!withMain) return code;
 
-  return `${code}\n\nclass Main {\n  public static void main(String[] args) throws Exception {\n    ${withMain[1]}.main(args);\n  }\n}\n`;
+  // ? "public class Solution" can't compile in Main.java; drop the "public"
+  return `${stripPublicClasses(code)}\n\nclass Main {\n  public static void main(String[] args) throws Exception {\n    ${withMain[1]}.main(args);\n  }\n}\n`;
 };
 
 export const isSupportedLanguage = (language) => language in LANGUAGES;
@@ -69,13 +71,17 @@ export const runOnJudge0 = async (language, code) => {
   // ? status 3 = Accepted; anything else (time limit, runtime error...) failed
   const accepted = data.status?.id === 3;
 
+  // ? CPU seconds and KB, as Judge0 measured them
+  const stats = { time: data.time ? Number(data.time) : null, memory: data.memory ?? null };
+
   if (!accepted || errors) {
     return {
       success: false,
       output: stdout,
       error: errors || data.status?.description || "Execution failed",
+      ...stats,
     };
   }
 
-  return { success: true, output: stdout || "No output" };
+  return { success: true, output: stdout || "No output", ...stats };
 };

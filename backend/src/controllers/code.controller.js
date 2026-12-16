@@ -1,5 +1,9 @@
 import asyncHandler from "express-async-handler";
+import mongoose from "mongoose";
 import { isSupportedLanguage, runOnJudge0 } from "../lib/judge0.js";
+import { buildTestProgram, gradeOutput } from "../lib/testHarness.js";
+import { findProblem } from "../data/problemTests.js";
+import { Session } from "../models/session.model.js";
 
 const MAX_CODE_LENGTH = 20000; // characters
 const RUNS_PER_MINUTE = 10;
@@ -20,7 +24,8 @@ const isRateLimited = (userId) => {
   return false;
 };
 
-export const runCode = asyncHandler(async (req, res) => {
+// ? the same checks for Run and Submit; returns an error response or null
+const rejectCode = (req, res) => {
   const { language, code } = req.body;
 
   if (!isSupportedLanguage(language))
@@ -37,17 +42,93 @@ export const runCode = asyncHandler(async (req, res) => {
       .status(429)
       .json({ message: "Too many runs, wait a minute and try again" });
 
+  return null;
+};
+
+const runnerError = (error) =>
+  error.name === "TimeoutError"
+    ? "The code runner took too long to answer. Try again."
+    : "Failed to run the code. Try again.";
+
+export const runCode = asyncHandler(async (req, res) => {
+  if (rejectCode(req, res)) return;
+  const { language, code } = req.body;
+
   try {
     const result = await runOnJudge0(language, code);
     res.status(200).json(result);
   } catch (error) {
     console.log("Error running code:", error.message);
-    res.status(200).json({
-      success: false,
-      error:
-        error.name === "TimeoutError"
-          ? "The code runner took too long to answer. Try again."
-          : "Failed to run the code. Try again.",
-    });
+    res.status(200).json({ success: false, error: runnerError(error) });
   }
+});
+
+// ! Submit: run the code against the problem's server-side tests (hidden ones
+// ! included). In a session, the result is saved for the report and the scorecard.
+export const submitCode = asyncHandler(async (req, res) => {
+  const { language, code, problemId, sessionId } = req.body;
+
+  const problem = findProblem({ id: problemId });
+  if (!problem) return res.status(404).json({ message: "Problem not found" });
+
+  // ? only the session's host or participant can add to it
+  let session = null;
+  if (sessionId) {
+    if (!mongoose.isValidObjectId(sessionId))
+      return res.status(404).json({ message: "Session Not Found!!!" });
+    session = await Session.findById(sessionId);
+    const me = req.user._id.toString();
+    if (
+      !session ||
+      (session.host.toString() !== me && session.participant?.toString() !== me)
+    )
+      return res.status(404).json({ message: "Session Not Found!!!" });
+  }
+
+  if (rejectCode(req, res)) return;
+
+  const built = buildTestProgram(language, code, problem);
+  let submission;
+
+  if (built.error) {
+    submission = { passed: 0, results: [], error: built.error };
+  } else {
+    try {
+      const run = await runOnJudge0(language, built.source);
+      const { results, ownOutput } = gradeOutput(run.output, problem);
+      submission = {
+        passed: results.filter((r) => r.passed).length,
+        results,
+        // ? a compile error or time limit applies to the whole program
+        error: run.success ? "" : run.error,
+        ownOutput,
+        time: run.time,
+        memory: run.memory,
+      };
+    } catch (error) {
+      console.log("Error submitting code:", error.message);
+      submission = { passed: 0, results: [], error: runnerError(error) };
+    }
+  }
+
+  submission = {
+    ...submission,
+    by: req.user.clerkId,
+    language,
+    total: problem.tests.length,
+    createdAt: new Date(),
+  };
+
+  if (session) {
+    // ? keep the newest 20; $slice drops the oldest. The candidate's own debug
+    // ? prints are shown live but not stored.
+    const toSave = { ...submission };
+    delete toSave.ownOutput;
+    await Session.updateOne(
+      { _id: session._id },
+      { $push: { submissions: { $each: [toSave], $slice: -20 } } },
+    );
+  }
+
+  res.status(200).json({ submission });
 });

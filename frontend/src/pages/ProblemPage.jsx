@@ -8,7 +8,7 @@ import Navbar from "@/components/Navbar";
 import ProblemDescription from "@/components/ProblemDescription";
 import CodeEditorPanel from "@/components/CodeEditorPanel";
 import OutputPanel from "@/components/OutputPanel";
-import { executeCode, testsPassed } from "@/lib/codeRunner";
+import { executeCode, submitCode, testsPassed } from "@/lib/codeRunner";
 
 const triggerConfetti = () => {
   confetti({ particleCount: 80, spread: 250, origin: { x: 0.2, y: 0.6 } });
@@ -34,16 +34,37 @@ function ProblemWorkspace({ problem }) {
   const [code, setCode] = useState(problem.starterCode.javascript);
   const [output, setOutput] = useState(null);
   const [isRunning, setIsRunning] = useState(false);
+  const [submission, setSubmission] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [bottomTab, setBottomTab] = useState("output");
 
   const handleLanguageChange = (newLanguage) => {
     setLanguage(newLanguage);
     setCode(problem.starterCode[newLanguage]);
     setOutput(null);
+    setSubmission(null);
+  };
+
+  // ! Submit: every test case runs on the server, hidden ones included
+  const handleSubmit = async () => {
+    setIsSubmitting(true);
+    setBottomTab("tests");
+    const result = await submitCode({ language, code, problemId: problem.id });
+    setSubmission(result);
+    setIsSubmitting(false);
+
+    if (result.total > 0 && result.passed === result.total) {
+      triggerConfetti();
+      toast.success("Accepted: all test cases passed!");
+    } else {
+      toast.error(`${result.passed}/${result.total || "?"} test cases passed`);
+    }
   };
 
   const handleRunCode = async () => {
     setIsRunning(true);
     setOutput(null);
+    setBottomTab("output");
 
     const result = await executeCode(language, code);
     setOutput(result);
@@ -90,13 +111,22 @@ function ProblemWorkspace({ problem }) {
                   onLanguageChange={handleLanguageChange}
                   onCodeChange={setCode}
                   onRunCode={handleRunCode}
+                  onSubmit={handleSubmit}
+                  isSubmitting={isSubmitting}
                 />
               </Panel>
 
               <Separator className="h-1.5 bg-border hover:bg-primary transition-colors" />
 
               <Panel defaultSize="30%" minSize="15%">
-                <OutputPanel output={output} />
+                <OutputPanel
+                  output={output}
+                  submission={submission}
+                  isSubmitting={isSubmitting}
+                  showTests
+                  tab={bottomTab}
+                  onTabChange={setBottomTab}
+                />
               </Panel>
             </Group>
           </Panel>

@@ -12,8 +12,11 @@ import {
 } from "@/hooks/useSessions";
 import useStreamClient from "@/hooks/useStreamClient";
 import useCodeSync from "@/hooks/useCodeSync";
+import useReplayRecorder from "@/hooks/useReplayRecorder";
 import { PROBLEMS } from "@/data/problems";
-import { executeCode } from "@/lib/codeRunner";
+import { executeCode, submitCode } from "@/lib/codeRunner";
+import SessionTimer from "@/components/SessionTimer";
+import NotesPanel from "@/components/NotesPanel";
 import { capitalize, getDifficultyClass } from "@/lib/utils";
 import Navbar from "@/components/Navbar";
 import ProblemDescription from "@/components/ProblemDescription";
@@ -30,13 +33,21 @@ function SessionPage() {
   const { id } = useParams();
   const { user } = useUser();
 
-  const { data, isLoading: loadingSession, isError, refetch } = useSessionById(id);
+  const {
+    data,
+    dataUpdatedAt,
+    isLoading: loadingSession,
+    isError,
+    refetch,
+  } = useSessionById(id);
   const joinSessionMutation = useJoinSession();
   const endSessionMutation = useEndSession();
 
   const session = data?.session;
   const isHost = session?.host?.clerkId === user?.id;
   const isParticipant = session?.participant?.clerkId === user?.id;
+  // ? server time minus this computer's time (for the timer and the replay)
+  const clockOffset = data?.serverNow ? data.serverNow - dataUpdatedAt : 0;
 
   const problem = session
     ? Object.values(PROBLEMS).find((p) => p.title === session.problemTitle)
@@ -46,12 +57,22 @@ function SessionPage() {
   const [code, setCode] = useState("");
   const [output, setOutput] = useState(null);
   const [isRunning, setIsRunning] = useState(false);
+  const [submission, setSubmission] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [bottomTab, setBottomTab] = useState("output");
 
   const { streamClient, call, chatClient, channel, isInitializingCall } =
     useStreamClient(session, loadingSession, isHost, isParticipant);
 
+  // ! code replay: record this person's own edits while the session is live
+  const { record, flush } = useReplayRecorder({
+    sessionId: id,
+    enabled: session?.status === "active" && (isHost || isParticipant),
+    clockOffset,
+  });
+
   // ! shared editor: both people see the same code and the same output
-  const { shareCode, shareOutput } = useCodeSync({
+  const { shareCode, shareOutput, shareTestResults } = useCodeSync({
     call,
     myUserId: user?.id,
     isHost,
@@ -63,7 +84,15 @@ function SessionPage() {
     },
     onRemoteOutput: (remoteOutput, name) => {
       setOutput(remoteOutput);
+      setBottomTab("output");
       toast(`${name || "Your partner"} ran the code`, { icon: "▶️" });
+    },
+    onRemoteTestResults: (remoteSubmission, name) => {
+      setSubmission(remoteSubmission);
+      setBottomTab("tests");
+      toast(
+        `${name || "Your partner"} submitted: ${remoteSubmission.passed}/${remoteSubmission.total} tests passed`,
+      );
     },
   });
 
@@ -90,13 +119,18 @@ function SessionPage() {
     });
   }, [session, user, loadingSession, isHost, isParticipant, id, joinSessionMutation, refetch, navigate]);
 
-  // ! the host ended it: everyone goes back to the dashboard (the page polls every 5 s)
+  // ! the session ended (the page polls every 5 s): the host goes to the
+  // ! interview report, the candidate back to the dashboard
   useEffect(() => {
     if (session?.status === "completed") {
-      if (!isHost) toast("The host ended this session");
-      navigate("/dashboard");
+      if (isHost) {
+        navigate(`/session/${id}/report`, { replace: true });
+      } else {
+        toast("The host ended this session");
+        navigate("/dashboard");
+      }
     }
-  }, [session?.status, isHost, navigate]);
+  }, [session?.status, isHost, id, navigate]);
 
   // ? a bad or deleted session id
   useEffect(() => {
@@ -110,6 +144,7 @@ function SessionPage() {
   const handleCodeChange = (newCode) => {
     setCode(newCode);
     shareCode(newCode, language);
+    record(newCode, language);
   };
 
   const handleLanguageChange = (newLanguage) => {
@@ -118,20 +153,42 @@ function SessionPage() {
     setCode(starter);
     setOutput(null);
     shareCode(starter, newLanguage);
+    record(starter, newLanguage);
   };
 
   const handleRunCode = async () => {
     setIsRunning(true);
     setOutput(null);
+    setBottomTab("output");
     const result = await executeCode(language, code);
     setOutput(result);
     setIsRunning(false);
     shareOutput(result);
   };
 
+  // ! Submit: all test cases run on the server; the result is saved to the session
+  const handleSubmit = async () => {
+    if (!problem) return;
+    setIsSubmitting(true);
+    setBottomTab("tests");
+    record(code, language); // ? the submitted code is part of the replay
+    const result = await submitCode({ language, code, problemId: problem.id, sessionId: id });
+    setSubmission(result);
+    setIsSubmitting(false);
+    shareTestResults(result);
+  };
+
+  // ? send any unsent replay snapshots before the session closes
+  const endSession = async () => {
+    await flush();
+    endSessionMutation.mutate(id, {
+      onSettled: () => navigate(`/session/${id}/report`, { replace: true }),
+    });
+  };
+
   const handleEndSession = () => {
     if (!confirm("End this session for both of you?")) return;
-    endSessionMutation.mutate(id, { onSuccess: () => navigate("/dashboard") });
+    endSession();
   };
 
   // ! the red "leave call" button: the host is asked whether to end the session
@@ -142,7 +199,7 @@ function SessionPage() {
       session?.status === "active" &&
       confirm("End this session for both of you? Cancel to just leave the call.")
     ) {
-      endSessionMutation.mutate(id, { onSettled: () => navigate("/dashboard") });
+      endSession();
       return;
     }
     navigate("/dashboard");
@@ -163,7 +220,14 @@ function SessionPage() {
         </p>
       </div>
 
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
+        {session?.status === "active" && (
+          <SessionTimer
+            startedAt={session.startedAt}
+            durationMinutes={session.durationMinutes || 45}
+            clockOffset={clockOffset}
+          />
+        )}
         {session?.difficulty && (
           <Badge variant="outline" className={getDifficultyClass(session.difficulty)}>
             {capitalize(session.difficulty)}
@@ -218,6 +282,8 @@ function SessionPage() {
                       onLanguageChange={handleLanguageChange}
                       onCodeChange={handleCodeChange}
                       onRunCode={handleRunCode}
+                      onSubmit={problem ? handleSubmit : undefined}
+                      isSubmitting={isSubmitting}
                       toolbarExtra={
                         call && (
                           <span className="hidden md:flex items-center gap-1.5 text-xs text-chart-1">
@@ -232,7 +298,19 @@ function SessionPage() {
                   <Separator className="h-1.5 bg-border hover:bg-primary transition-colors" />
 
                   <Panel defaultSize="30%" minSize="15%">
-                    <OutputPanel output={output} />
+                    <OutputPanel
+                      output={output}
+                      submission={submission}
+                      isSubmitting={isSubmitting}
+                      showTests={!!problem}
+                      tab={bottomTab}
+                      onTabChange={setBottomTab}
+                      notes={
+                        isHost && session ? (
+                          <NotesPanel sessionId={id} initialNotes={session.notes || ""} />
+                        ) : null
+                      }
+                    />
                   </Panel>
                 </Group>
               </Panel>

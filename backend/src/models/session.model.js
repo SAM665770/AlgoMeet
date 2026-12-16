@@ -1,5 +1,51 @@
 import mongoose from "mongoose";
 
+// ? one "Submit" against the server-side test cases
+const submissionSchema = new mongoose.Schema(
+  {
+    by: { type: String, required: true }, // ? clerkId
+    language: { type: String, required: true },
+    passed: { type: Number, required: true },
+    total: { type: Number, required: true },
+    results: { type: Array, default: [] }, // ? per test: passed, error; samples also input/expected/actual
+    error: { type: String, default: "" }, // ? compile error or runner failure
+    time: { type: Number, default: null }, // ? CPU seconds
+    memory: { type: Number, default: null }, // ? KB
+  },
+  { _id: false, timestamps: { createdAt: true, updatedAt: false } },
+);
+
+const scoreSchema = new mongoose.Schema(
+  { score: { type: Number, min: 1, max: 5 }, reason: String },
+  { _id: false },
+);
+
+// ! drafted by AI, then reviewed and saved by the interviewer
+const scorecardSchema = new mongoose.Schema(
+  {
+    recommendation: {
+      type: String,
+      enum: ["strong_hire", "hire", "lean_hire", "lean_no_hire", "no_hire"],
+    },
+    summary: String,
+    scores: {
+      correctness: scoreSchema,
+      complexity: scoreSchema,
+      codeQuality: scoreSchema,
+      communication: scoreSchema,
+    },
+    timeComplexity: String,
+    spaceComplexity: String,
+    strengths: [String],
+    concerns: [String],
+    followUpQuestions: [String],
+    status: { type: String, enum: ["draft", "final"], default: "draft" },
+    model: String, // ? which AI model drafted it
+    generatedAt: Date,
+  },
+  { _id: false, timestamps: { createdAt: false, updatedAt: true } },
+);
+
 const sessionSchema = new mongoose.Schema(
   {
     problemTitle: {
@@ -30,6 +76,44 @@ const sessionSchema = new mongoose.Schema(
     callId: {
       type: String,
       default: "",
+    },
+    // ! timer: chosen by the host; starts when the partner joins
+    durationMinutes: {
+      type: Number,
+      enum: [30, 45, 60],
+      default: 45,
+    },
+    startedAt: {
+      type: Date,
+      default: null,
+    },
+    endedAt: {
+      type: Date,
+      default: null,
+    },
+    // ? newest last, at most 20 (older ones are dropped)
+    submissions: {
+      type: [submissionSchema],
+      default: [],
+    },
+    // ! private to the host: select: false keeps them out of every query
+    // ! unless a query asks for them with .select("+notes +scorecard")
+    notes: {
+      type: String,
+      default: "",
+      maxlength: 20000,
+      select: false,
+    },
+    scorecard: {
+      type: scorecardSchema,
+      default: null,
+      select: false,
+    },
+    // ? AI drafts per session are limited (each one costs an API call)
+    scorecardGenerations: {
+      type: Number,
+      default: 0,
+      select: false,
     },
   },
   { timestamps: true },

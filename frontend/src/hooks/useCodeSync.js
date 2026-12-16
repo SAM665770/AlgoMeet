@@ -27,15 +27,16 @@ const useCodeSync = ({
   language,
   onRemoteCode,
   onRemoteOutput,
+  onRemoteTestResults,
 }) => {
   const lastRemoteCode = useRef(null);
   const warnedTooLong = useRef(false);
   const timer = useRef(null);
 
   // ! the newest values and callbacks, without re-subscribing on every render
-  const latest = useRef({ code, language, onRemoteCode, onRemoteOutput });
+  const latest = useRef({ code, language, onRemoteCode, onRemoteOutput, onRemoteTestResults });
   useEffect(() => {
-    latest.current = { code, language, onRemoteCode, onRemoteOutput };
+    latest.current = { code, language, onRemoteCode, onRemoteOutput, onRemoteTestResults };
   });
 
   const send = useCallback(
@@ -60,6 +61,9 @@ const useCodeSync = ({
       }
       if (data.type === "code-output") {
         latest.current.onRemoteOutput?.(data.output, event.user?.name);
+      }
+      if (data.type === "test-results") {
+        latest.current.onRemoteTestResults?.(data.submission, event.user?.name);
       }
     });
 
@@ -116,7 +120,27 @@ const useCodeSync = ({
     [send],
   );
 
-  return { shareCode, shareOutput };
+  // ? share a Submit's test results (trimmed to stay under Stream's 5 KB limit)
+  const shareTestResults = useCallback(
+    (submission) =>
+      send({
+        type: "test-results",
+        submission: {
+          ...submission,
+          error: submission.error?.slice(0, 800),
+          ownOutput: undefined,
+          results: submission.results?.map((r) => ({
+            index: r.index,
+            sample: r.sample,
+            passed: r.passed,
+            error: r.error?.slice(0, 150),
+          })),
+        },
+      }),
+    [send],
+  );
+
+  return { shareCode, shareOutput, shareTestResults };
 };
 
 export default useCodeSync;

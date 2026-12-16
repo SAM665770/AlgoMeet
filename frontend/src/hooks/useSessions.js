@@ -52,6 +52,59 @@ export const useJoinSession = () =>
       toast.error(errorMessage(error, "Failed to join session")),
   });
 
+// ? saved quietly while typing; only failures are shown
+export const useUpdateNotes = () =>
+  useMutation({
+    mutationKey: ["updateNotes"],
+    mutationFn: sessionApi.updateNotes,
+    onError: (error) => toast.error(errorMessage(error, "Couldn't save your notes")),
+  });
+
+export const useReplay = (id) =>
+  useQuery({
+    queryKey: ["replay", id],
+    queryFn: () => sessionApi.getReplay(id),
+    enabled: !!id,
+  });
+
+export const useRecordings = (id) =>
+  useQuery({
+    queryKey: ["recordings", id],
+    queryFn: () => sessionApi.getRecordings(id),
+    enabled: !!id,
+    // ? Stream needs a minute or two to process a recording after the call
+    refetchInterval: 30000,
+  });
+
+export const useGenerateScorecard = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationKey: ["generateScorecard"],
+    mutationFn: sessionApi.generateScorecard,
+    onSuccess: (_, id) => {
+      toast.success("AI draft ready: review it before saving");
+      queryClient.invalidateQueries({ queryKey: ["session", id] });
+    },
+    onError: (error) =>
+      toast.error(errorMessage(error, "Couldn't draft the scorecard")),
+  });
+};
+
+export const useSaveScorecard = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationKey: ["saveScorecard"],
+    mutationFn: sessionApi.saveScorecard,
+    onSuccess: (_, { id }) => {
+      toast.success("Scorecard saved");
+      queryClient.invalidateQueries({ queryKey: ["session", id] });
+    },
+    onError: (error) => toast.error(errorMessage(error, "Couldn't save the scorecard")),
+  });
+};
+
 export const useEndSession = () => {
   const queryClient = useQueryClient();
 

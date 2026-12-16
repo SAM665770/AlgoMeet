@@ -2,12 +2,53 @@ import asyncHandler from "express-async-handler";
 import mongoose from "mongoose";
 import { chatClient, streamClient } from "../lib/stream.js";
 import { Session } from "../models/session.model.js";
+import { CodeSnapshot } from "../models/codeSnapshot.model.js";
+import { isSupportedLanguage } from "../lib/judge0.js";
+import { ENV } from "../lib/env.js";
+import { findProblem } from "../data/problemTests.js";
+import {
+  draftScorecard,
+  isScorecardConfigured,
+  normalizeScorecard,
+} from "../lib/scorecard.js";
 
 // ? fields of a user that the frontend needs (clerkId tells host from participant)
 const USER_FIELDS = "name profileImage clerkId";
+const DURATIONS = [30, 45, 60];
+const MAX_SNAPSHOTS_PER_REQUEST = 60;
+const MAX_SNAPSHOTS_PER_SESSION = 5000;
+const MAX_SCORECARD_DRAFTS = 3;
+
+// ? "host", "participant" or null for this user in this session
+const roleIn = (session, userId) => {
+  const id = userId.toString();
+  const hostId = (session.host?._id || session.host)?.toString();
+  const participantId = (session.participant?._id || session.participant)?.toString();
+  if (hostId === id) return "host";
+  if (participantId === id) return "participant";
+  return null;
+};
+
+// ? loads a session (or answers 404); host/participant only when `members` is set
+const loadSession = async (req, res, { members = false, select = "" } = {}) => {
+  const { id } = req.params;
+  if (!mongoose.isValidObjectId(id)) {
+    res.status(404).json({ message: "Session Not Found!!!" });
+    return null;
+  }
+  const session = await Session.findById(id).select(select);
+  if (!session || (members && !roleIn(session, req.user._id))) {
+    res.status(404).json({ message: "Session Not Found!!!" });
+    return null;
+  }
+  return session;
+};
 
 export const createSession = asyncHandler(async (req, res) => {
   const { problemTitle, difficulty } = req.body;
+  const durationMinutes = DURATIONS.includes(Number(req.body.durationMinutes))
+    ? Number(req.body.durationMinutes)
+    : 45;
   const userId = req.user._id;
   const clerkId = req.user.clerkId;
 
@@ -25,6 +66,7 @@ export const createSession = asyncHandler(async (req, res) => {
     difficulty,
     host: userId,
     callId,
+    durationMinutes,
   });
 
   try {
@@ -87,13 +129,26 @@ export const getSessionById = asyncHandler(async (req, res) => {
     return res.status(404).json({ message: "Session Not Found!!!" });
 
   const session = await Session.findById(id)
+    .select("+notes +scorecard")
     .populate("host", USER_FIELDS)
     .populate("participant", USER_FIELDS);
 
   if (!session)
     return res.status(404).json({ message: "Session Not Found!!!" });
 
-  res.status(200).json({ session });
+  // ! notes and scorecard are the host's alone
+  const result = session.toObject();
+  if (roleIn(session, req.user._id) !== "host") {
+    delete result.notes;
+    delete result.scorecard;
+  }
+
+  // ? serverNow lets the timer use the server's clock, not a laptop's drifting one
+  res.status(200).json({
+    session: result,
+    serverNow: Date.now(),
+    scorecardEnabled: isScorecardConfigured(),
+  });
 });
 
 export const joinSession = asyncHandler(async (req, res) => {
@@ -112,7 +167,7 @@ export const joinSession = asyncHandler(async (req, res) => {
       participant: null, // must have no participant yet
       host: { $ne: userId }, // user cannot join their own session
     },
-    { participant: userId },
+    { participant: userId, startedAt: new Date() }, // ? the timer starts now
     { new: true }, // return updated document
   );
 
@@ -148,23 +203,221 @@ export const endSession = asyncHandler(async (req, res) => {
 
   // ! await the save before touching Stream resources
   session.status = "completed";
+  session.endedAt = new Date();
   await session.save();
 
-  // ! clean up Stream. The session is already "completed" in our DB (the source
-  // ! of truth), so a Stream failure is logged rather than failing the request:
-  // ! the participant's page polls the session and leaves either way.
+  // ! close the call and the chat, but keep them: deleting the call would also
+  // ! delete its recordings, and the chat feeds the AI scorecard.
+  // ? The session is already "completed" in our DB (the source of truth), so a
+  // ? Stream failure is logged rather than failing the request.
   try {
-    // ! delete Stream video call
-    const call = streamClient.video.call("default", session.callId);
-    await call.delete({ hard: true });
+    // ! end the call for everyone (no one can rejoin; recordings are kept)
+    await streamClient.video.call("default", session.callId).end();
 
-    // ! delete Stream chat channel
-    const channel = chatClient.channel("messaging", session.callId);
-    await channel.delete();
+    // ! freeze the chat: readable, but no new messages
+    await chatClient
+      .channel("messaging", session.callId)
+      .updatePartial({ set: { frozen: true } });
   } catch (error) {
-    console.log("Error deleting Stream resources:", error.message);
+    console.log("Error closing Stream resources:", error.message);
   }
 
   // ! send success response
   res.status(200).json({ message: "Session ended successfully" });
+});
+
+// ! private interviewer notes (host only), saved as they type
+export const updateNotes = asyncHandler(async (req, res) => {
+  const session = await loadSession(req, res, { members: true });
+  if (!session) return;
+  if (roleIn(session, req.user._id) !== "host")
+    return res.status(403).json({ message: "Only the host can write notes" });
+
+  const notes = typeof req.body.notes === "string" ? req.body.notes : "";
+  if (notes.length > 20000)
+    return res.status(413).json({ message: "Notes are too long" });
+
+  await Session.updateOne({ _id: session._id }, { notes });
+  res.status(200).json({ message: "Notes saved" });
+});
+
+// ! code replay: each person's browser sends its own edits in small batches
+export const saveSnapshots = asyncHandler(async (req, res) => {
+  const session = await loadSession(req, res, { members: true });
+  if (!session) return;
+
+  // ? the last batch can arrive just after the host ends the session
+  const endedLongAgo =
+    session.status === "completed" &&
+    Date.now() - new Date(session.endedAt || session.updatedAt).getTime() > 2 * 60 * 1000;
+  if (endedLongAgo)
+    return res.status(400).json({ message: "Session has already ended!!!" });
+
+  const incoming = Array.isArray(req.body.snapshots) ? req.body.snapshots : [];
+  if (incoming.length > MAX_SNAPSHOTS_PER_REQUEST)
+    return res.status(413).json({ message: "Too many snapshots in one request" });
+
+  const stored = await CodeSnapshot.countDocuments({ session: session._id });
+  if (stored + incoming.length > MAX_SNAPSHOTS_PER_SESSION)
+    return res.status(200).json({ saved: 0, message: "Replay limit reached" });
+
+  const now = Date.now();
+  const earliest = new Date(session.createdAt).getTime();
+  const docs = incoming
+    .filter(
+      (s) =>
+        typeof s?.code === "string" &&
+        s.code.length <= 20000 &&
+        isSupportedLanguage(s.language),
+    )
+    .map((s) => {
+      // ? trust the browser's time only within the session's lifetime
+      const at = Number(s.at);
+      const valid = Number.isFinite(at) && at >= earliest && at <= now + 60 * 1000;
+      return {
+        session: session._id,
+        author: req.user.clerkId,
+        at: new Date(valid ? at : now),
+        code: s.code,
+        language: s.language,
+      };
+    });
+
+  if (docs.length) await CodeSnapshot.insertMany(docs);
+  res.status(201).json({ saved: docs.length });
+});
+
+export const getReplay = asyncHandler(async (req, res) => {
+  const session = await loadSession(req, res, { members: true });
+  if (!session) return;
+
+  const snapshots = await CodeSnapshot.find({ session: session._id })
+    .sort({ at: 1 })
+    .limit(MAX_SNAPSHOTS_PER_SESSION)
+    .select("author at code language -_id")
+    .lean();
+
+  res.status(200).json({ snapshots });
+});
+
+// ! recordings stay with Stream; links are signed and expire, so fetch fresh ones
+export const getRecordings = asyncHandler(async (req, res) => {
+  const session = await loadSession(req, res, { members: true });
+  if (!session) return;
+
+  try {
+    const { recordings } = await streamClient.video
+      .call("default", session.callId)
+      .listRecordings();
+    res.status(200).json({
+      recordings: (recordings || []).map((r) => ({
+        filename: r.filename,
+        url: r.url,
+        startTime: r.start_time,
+        endTime: r.end_time,
+      })),
+    });
+  } catch (error) {
+    // ? sessions ended before recordings were kept had their call deleted
+    console.log("Error listing recordings:", error.message);
+    res.status(200).json({ recordings: [] });
+  }
+});
+
+// ? the chat as "Name: message" lines (empty if the channel is gone)
+const chatTranscript = async (callId) => {
+  try {
+    const { messages = [] } = await chatClient
+      .channel("messaging", callId)
+      .query({ messages: { limit: 100 } });
+    return messages
+      .filter((m) => m.text && m.type === "regular")
+      .map((m) => `${m.user?.name || "Someone"}: ${m.text.slice(0, 500)}`);
+  } catch (error) {
+    console.log("Error reading chat for scorecard:", error.message);
+    return [];
+  }
+};
+
+// ! AI scorecard: Gemini drafts it, the host edits and saves it
+export const generateScorecard = asyncHandler(async (req, res) => {
+  const session = await loadSession(req, res, {
+    members: true,
+    select: "+notes +scorecardGenerations",
+  });
+  if (!session) return;
+  if (roleIn(session, req.user._id) !== "host")
+    return res.status(403).json({ message: "Only the host can create the scorecard" });
+
+  if (!isScorecardConfigured())
+    return res
+      .status(503)
+      .json({ message: "The AI scorecard isn't set up yet (no GEMINI_API_KEY)." });
+
+  if (session.scorecardGenerations >= MAX_SCORECARD_DRAFTS)
+    return res.status(429).json({
+      message: `You can draft at most ${MAX_SCORECARD_DRAFTS} AI scorecards per session.`,
+    });
+
+  const problem = findProblem({ title: session.problemTitle });
+  if (!problem) return res.status(404).json({ message: "Problem not found" });
+
+  // ! the final code is the newest replay snapshot (whoever typed it)
+  const latest = await CodeSnapshot.findOne({ session: session._id })
+    .sort({ at: -1 })
+    .lean();
+  if (!latest)
+    return res.status(400).json({ message: "No code was written in this session yet." });
+
+  // ? count the attempt before calling the AI, so failures still use one up
+  await Session.updateOne({ _id: session._id }, { $inc: { scorecardGenerations: 1 } });
+
+  let draft;
+  try {
+    draft = await draftScorecard({
+      problem,
+      code: latest.code,
+      language: latest.language,
+      submission: session.submissions.at(-1),
+      chat: await chatTranscript(session.callId),
+      notes: session.notes,
+      durationMinutes: session.durationMinutes,
+    });
+  } catch (error) {
+    console.error("Scorecard draft failed:", error);
+    return res
+      .status(502)
+      .json({ message: "The AI couldn't draft a scorecard. Try again in a minute." });
+  }
+
+  const scorecard = {
+    ...draft,
+    status: "draft",
+    model: ENV.GEMINI_MODEL,
+    generatedAt: new Date(),
+  };
+  await Session.updateOne({ _id: session._id }, { scorecard });
+
+  res.status(200).json({
+    scorecard,
+    draftsLeft: MAX_SCORECARD_DRAFTS - session.scorecardGenerations - 1,
+  });
+});
+
+export const saveScorecard = asyncHandler(async (req, res) => {
+  const session = await loadSession(req, res, { members: true, select: "+scorecard" });
+  if (!session) return;
+  if (roleIn(session, req.user._id) !== "host")
+    return res.status(403).json({ message: "Only the host can save the scorecard" });
+
+  // ? the same limits as the AI's output; the interviewer's edit becomes final
+  const scorecard = {
+    ...normalizeScorecard(req.body.scorecard),
+    status: "final",
+    model: session.scorecard?.model,
+    generatedAt: session.scorecard?.generatedAt,
+  };
+  await Session.updateOne({ _id: session._id }, { scorecard });
+
+  res.status(200).json({ scorecard });
 });

@@ -6,6 +6,7 @@ import DashboardPage from "./pages/DashboardPage";
 import ProblemsPage from "./pages/ProblemsPage";
 import ProblemPage from "./pages/ProblemPage";
 import SessionPage from "./pages/SessionPage";
+import SessionReportPage from "./pages/SessionReportPage";
 
 // ? signed out on a private page: go to the landing page, remembering where
 // ? they wanted to go (e.g. a session link a friend shared)
@@ -44,6 +45,7 @@ const App = () => {
         <Route path="/problems" element={privateRoute(<ProblemsPage />)} />
         <Route path="/problem/:id" element={privateRoute(<ProblemPage />)} />
         <Route path="/session/:id" element={privateRoute(<SessionPage />)} />
+        <Route path="/session/:id/report" element={privateRoute(<SessionReportPage />)} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 

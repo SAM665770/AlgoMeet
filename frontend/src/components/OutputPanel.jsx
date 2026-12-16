@@ -1,13 +1,53 @@
+import { cn } from "@/lib/utils";
+import TestResults from "@/components/TestResults";
+
 const mono = { fontFamily: "'JetBrains Mono', monospace" };
 
-function OutputPanel({ output }) {
+// ? the bottom panel: Output (Run), Tests (Submit) and, for the host, Notes.
+// ? `tab` / `onTabChange` are controlled by the page, so Submit can switch to Tests.
+function OutputPanel({
+  output,
+  submission,
+  isSubmitting,
+  showTests = false,
+  notes,
+  tab = "output",
+  onTabChange,
+}) {
+  const tabs = [
+    { key: "output", label: "Output" },
+    showTests && { key: "tests", label: "Tests" },
+    notes && { key: "notes", label: "Notes" },
+  ].filter(Boolean);
+
   return (
     <div className="h-full flex flex-col bg-card">
-      <div className="px-4 py-2 border-b border-border text-sm font-semibold text-foreground">
-        Output
+      <div className="flex items-center gap-1 px-2 border-b border-border">
+        {tabs.map((t) => (
+          <button
+            key={t.key}
+            onClick={() => onTabChange?.(t.key)}
+            className={cn(
+              "px-3 py-2 text-sm font-semibold border-b-2 -mb-px transition-colors",
+              tab === t.key || tabs.length === 1
+                ? "border-primary text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
-      <div className="flex-1 overflow-auto p-4">
-        {output === null ? (
+
+      {/* ? notes stay mounted (just hidden) so switching tabs never loses typing */}
+      {notes && (
+        <div className={cn("flex-1 min-h-0 p-4", tab !== "notes" && "hidden")}>{notes}</div>
+      )}
+
+      <div className={cn("flex-1 min-h-0 overflow-auto p-4", tab === "notes" && notes && "hidden")}>
+        {tab === "tests" && showTests ? (
+          <TestResults submission={submission} isSubmitting={isSubmitting} />
+        ) : output === null || output === undefined ? (
           <p className="text-sm text-muted-foreground">
             Click "Run Code" to see the output here...
           </p>

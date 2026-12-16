@@ -1,5 +1,5 @@
 import Editor from "@monaco-editor/react";
-import { Loader2Icon, PlayIcon } from "lucide-react";
+import { Loader2Icon, PlayIcon, SendIcon } from "lucide-react";
 import { LANGUAGE_CONFIG } from "@/data/problems";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,6 +18,8 @@ function CodeEditorPanel({
   onLanguageChange,
   onCodeChange,
   onRunCode,
+  onSubmit,
+  isSubmitting,
   toolbarExtra,
 }) {
   const { theme } = useTheme();
@@ -46,24 +48,44 @@ function CodeEditorPanel({
           {toolbarExtra}
         </div>
 
-        <Button
-          size="sm"
-          className="gap-2 text-foreground"
-          disabled={isRunning}
-          onClick={onRunCode}
-        >
-          {isRunning ? (
-            <>
-              <Loader2Icon className="size-4 animate-spin" />
-              Running...
-            </>
-          ) : (
-            <>
-              <PlayIcon className="size-4" />
-              Run Code
-            </>
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant={onSubmit ? "outline" : "default"}
+            className="gap-2 text-foreground"
+            disabled={isRunning || isSubmitting}
+            onClick={onRunCode}
+          >
+            {isRunning ? (
+              <>
+                <Loader2Icon className="size-4 animate-spin" />
+                Running...
+              </>
+            ) : (
+              <>
+                <PlayIcon className="size-4" />
+                Run Code
+              </>
+            )}
+          </Button>
+
+          {/* ? Submit runs all test cases on the server, hidden ones included */}
+          {onSubmit && (
+            <Button
+              size="sm"
+              className="gap-2 text-foreground"
+              disabled={isRunning || isSubmitting}
+              onClick={onSubmit}
+            >
+              {isSubmitting ? (
+                <Loader2Icon className="size-4 animate-spin" />
+              ) : (
+                <SendIcon className="size-4" />
+              )}
+              Submit
+            </Button>
           )}
-        </Button>
+        </div>
       </div>
 
       <div className="flex-1 min-h-0">

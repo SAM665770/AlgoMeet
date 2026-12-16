@@ -25,4 +25,8 @@ export const ENV = {
   // ? RapidAPI plan instead, set JUDGE0_URL to its host and JUDGE0_API_KEY.
   JUDGE0_URL: process.env.JUDGE0_URL || "https://ce.judge0.com",
   JUDGE0_API_KEY: process.env.JUDGE0_API_KEY || "",
+  // ? AI scorecard (optional): free key from https://aistudio.google.com/apikey.
+  // ? Without it the app works and the scorecard says it isn't set up.
+  GEMINI_API_KEY: process.env.GEMINI_API_KEY || "",
+  GEMINI_MODEL: process.env.GEMINI_MODEL || "gemini-3.8-flash",
 };
