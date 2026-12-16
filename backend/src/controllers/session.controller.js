@@ -97,7 +97,98 @@ export const createSession = asyncHandler(async (req, res) => {
   res.status(201).json({ session });
 });
 
+// ! close the Stream call and chat, but keep them: deleting the call would also
+// ! delete its recordings, and the chat feeds the AI scorecard.
+// ? Our DB is the source of truth, so a Stream failure is only logged.
+const closeStreamResources = async (callId) => {
+  try {
+    // ! end the call for everyone (no one can rejoin; recordings are kept)
+    await streamClient.video.call("default", callId).end();
+
+    // ! freeze the chat: readable, but no new messages
+    await chatClient
+      .channel("messaging", callId)
+      .updatePartial({ set: { frozen: true } });
+  } catch (error) {
+    console.log("Error closing Stream resources:", error.message);
+  }
+};
+
+const STALE_CHECK_EVERY_MS = 60 * 1000;
+const EMPTY_FOR_MS = 10 * 60 * 1000;
+const MAX_SESSION_MS = 4 * 60 * 60 * 1000;
+let lastStaleCheck = 0;
+// ? callId -> when this server first saw the call empty (a dropped connection
+// ? that rejoins within the window resets it)
+const emptySince = new Map();
+
+// ? a session nobody ended: its call has been empty for 10+ minutes, or it's 4+ hours old
+const isStale = async (session, now) => {
+  const created = new Date(session.createdAt).getTime();
+  if (now - created > MAX_SESSION_MS) return true;
+  if (now - created < EMPTY_FOR_MS) return false;
+
+  try {
+    const { call } = await streamClient.video.call("default", session.callId).get();
+    if (call.ended_at) return true;
+    if (call.session?.participants?.length) {
+      emptySince.delete(session.callId);
+      return false;
+    }
+    // ? empty since: Stream's end time for the call session; the session's creation
+    // ? if no one ever joined the call; else when this server first saw it empty
+    if (!emptySince.has(session.callId)) emptySince.set(session.callId, now);
+    let emptyFrom = emptySince.get(session.callId);
+    if (call.session?.ended_at) emptyFrom = new Date(call.session.ended_at).getTime();
+    else if (!call.session?.started_at) emptyFrom = created;
+    return now - emptyFrom > EMPTY_FOR_MS;
+  } catch (error) {
+    // ? the call is gone (or Stream is down): keep the session, try again later
+    console.log("Stale check failed for session", session._id.toString(), error.message);
+    return false;
+  }
+};
+
+// ! ends sessions that were left open; runs at most once a minute, on lobby loads
+const endStaleSessions = async () => {
+  const now = Date.now();
+  if (now - lastStaleCheck < STALE_CHECK_EVERY_MS) return;
+  lastStaleCheck = now;
+
+  const active = await Session.find({ status: "active" }).select("callId createdAt").limit(50);
+  const stale = [];
+  for (const session of active) {
+    if (await isStale(session, now)) stale.push(session);
+  }
+  // ? forget calls of sessions that were ended normally
+  const activeCallIds = new Set(active.map((s) => s.callId));
+  for (const callId of emptySince.keys()) {
+    if (!activeCallIds.has(callId)) emptySince.delete(callId);
+  }
+
+  await Promise.all(
+    stale.map(async (session) => {
+      // ? only if still active, so it can't race the host's own "End session"
+      const ended = await Session.findOneAndUpdate(
+        { _id: session._id, status: "active" },
+        { status: "completed", endedAt: new Date() },
+      );
+      emptySince.delete(session.callId);
+      if (!ended) return;
+      console.log("Ended stale session", session._id.toString());
+      await closeStreamResources(session.callId);
+    }),
+  );
+};
+
 export const getActiveSessions = asyncHandler(async (_, res) => {
+  try {
+    await endStaleSessions();
+  } catch (error) {
+    // ? clean-up must never break the lobby
+    console.error("Stale session clean-up failed:", error);
+  }
+
   const sessions = await Session.find({ status: "active" })
     .populate("host", USER_FIELDS)
     .populate("participant", USER_FIELDS) // ? to show FULL and "Rejoin"
@@ -206,21 +297,7 @@ export const endSession = asyncHandler(async (req, res) => {
   session.endedAt = new Date();
   await session.save();
 
-  // ! close the call and the chat, but keep them: deleting the call would also
-  // ! delete its recordings, and the chat feeds the AI scorecard.
-  // ? The session is already "completed" in our DB (the source of truth), so a
-  // ? Stream failure is logged rather than failing the request.
-  try {
-    // ! end the call for everyone (no one can rejoin; recordings are kept)
-    await streamClient.video.call("default", session.callId).end();
-
-    // ! freeze the chat: readable, but no new messages
-    await chatClient
-      .channel("messaging", session.callId)
-      .updatePartial({ set: { frozen: true } });
-  } catch (error) {
-    console.log("Error closing Stream resources:", error.message);
-  }
+  await closeStreamResources(session.callId);
 
   // ! send success response
   res.status(200).json({ message: "Session ended successfully" });
