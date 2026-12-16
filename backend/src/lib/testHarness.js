@@ -214,8 +214,9 @@ const sameValue = (actual, expected, problem) =>
 
 /**
  * Reads the marked lines from the program's output and grades every test.
- * Hidden tests report only passed / failed (and an error message): never their
- * input or expected answer.
+ * In `results`, hidden tests report only passed / failed (and an error message):
+ * never their input or expected answer. `hiddenDetails` has those, for the
+ * interviewer's report only; it must never be sent to the candidate.
  */
 export const gradeOutput = (stdout, problem) => {
   const lines = new Map();
@@ -225,9 +226,12 @@ export const gradeOutput = (stdout, problem) => {
     if (match) lines.set(Number(match[1]), match[2]);
   }
 
+  const hiddenDetails = [];
   const results = problem.tests.map((test, index) => {
     const raw = lines.get(index);
     const result = { index, sample: !!test.sample };
+    let actual;
+    let hasActual = false;
 
     if (raw === undefined) {
       result.passed = false;
@@ -236,19 +240,26 @@ export const gradeOutput = (stdout, problem) => {
       result.passed = false;
       result.error = raw.slice(1).trim().slice(0, 300);
     } else {
-      let actual;
       try {
         actual = JSON.parse(raw);
       } catch {
         actual = raw;
       }
+      hasActual = true;
       result.passed = sameValue(actual, test.expected, problem);
-      if (test.sample) result.actual = actual;
     }
 
     if (test.sample) {
       result.input = test.args;
       result.expected = test.expected;
+      if (hasActual) result.actual = actual;
+    } else {
+      hiddenDetails.push({
+        index,
+        input: test.args,
+        expected: test.expected,
+        ...(hasActual ? { actual } : {}),
+      });
     }
     return result;
   });
@@ -261,5 +272,5 @@ export const gradeOutput = (stdout, problem) => {
     .trim()
     .slice(0, 2000);
 
-  return { results, ownOutput };
+  return { results, ownOutput, hiddenDetails };
 };

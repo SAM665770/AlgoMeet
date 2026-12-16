@@ -146,3 +146,32 @@
 .str-video__participant-details .str-video__speech-indicator {
   display: none;
 }
+
+/* ! scrollbars: thin and in the theme's colours everywhere. color-scheme also
+   ! tells the browser the page is dark, so native parts (scrollbars, date
+   ! pickers) stop being drawn white in dark mode. */
+:root {
+  color-scheme: light;
+}
+.dark {
+  color-scheme: dark;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, var(--muted-foreground) 45%, transparent) transparent;
+}
+/* ? Safari still uses the older -webkit- rules */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in oklch, var(--muted-foreground) 45%, transparent);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-foreground);
+}

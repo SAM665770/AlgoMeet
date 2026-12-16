@@ -239,7 +239,7 @@ export const getSessionById = asyncHandler(async (req, res) => {
     return res.status(404).json({ message: "Session Not Found!!!" });
 
   const session = await Session.findById(id)
-    .select("+notes +scorecard +focusEvents +inviteCode")
+    .select("+notes +scorecard +focusEvents +inviteCode +submissions.hiddenDetails")
     .populate("host", USER_FIELDS)
     .populate("participant", USER_FIELDS);
 
@@ -261,6 +261,7 @@ export const getSessionById = asyncHandler(async (req, res) => {
     delete result.scorecard;
     delete result.focusEvents;
     delete result.inviteCode;
+    for (const submission of result.submissions || []) delete submission.hiddenDetails;
   }
 
   // ? serverNow lets the timer use the server's clock, not a laptop's drifting one

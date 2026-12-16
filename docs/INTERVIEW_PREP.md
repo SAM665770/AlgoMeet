@@ -50,7 +50,7 @@ Walk them through one interview, start to finish:
 >
 > The idea is simple: the answers should never leave the server. So the test cases only live on the backend. When you submit, the server adds a small piece of code around your function that calls it once per test and prints each result with a special marker. It runs all of that in a single go on Judge0, then reads the marked lines back and compares them to the answers.
 >
-> For the sample tests you see everything, like on LeetCode. For the hidden ones, the browser only ever gets "passed" or "failed", so even if you open the developer tools, there's nothing to find.
+> For the sample tests you see everything, like on LeetCode. For the hidden ones, the candidate's browser only ever gets "passed" or "failed", so even if they open the developer tools, there's nothing to find. The interviewer does see the hidden inputs and answers, but only on the report after the interview, so they can tell exactly which case failed.
 >
 > The tricky bit was doing it for three languages. Java in particular, because it needs types for everything and Judge0 expects a specific class name.
 
@@ -278,7 +278,7 @@ Why it's a good story: it's real, it shows you debugged step by step instead of 
 ## 7. Other decisions they may ask about
 
 **How do hidden test cases stay hidden?**
-> The tests and answers live only on the server. When you submit, the server adds a small test runner around your function and runs everything in one go. For hidden tests, the browser only ever hears "passed" or "failed", never the input or the answer, so you can't read them in the browser's dev tools.
+> The tests and answers live only on the server. When you submit, the server adds a small test runner around your function and runs everything in one go. For hidden tests, the candidate's browser only ever hears "passed" or "failed", never the input or the answer, so they can't read them in the dev tools. The server does keep the details, in a field that's hidden by default, and only the interviewer's report asks for it.
 
 **How are private interviews kept private?**
 > Every new session gets a long random invite code. Only the host ever sees it. Without the code, the session acts exactly as if it doesn't exist: it doesn't show in anyone's lobby, and opening the link gives "not found", so nobody can even guess it's there.

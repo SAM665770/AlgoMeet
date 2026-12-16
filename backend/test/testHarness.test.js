@@ -47,6 +47,26 @@ test("hidden tests never reveal input, expected or actual output", () => {
   assert.deepEqual(sample.actual, [0, 1]);
   assert.equal(hidden.passed, false);
   for (const key of ["input", "expected", "actual"]) assert.equal(key in hidden, false);
+  // ? not even nested somewhere in the results the candidate receives
+  assert.equal(JSON.stringify(results).includes("[9,9]"), false);
+});
+
+test("hiddenDetails (interviewer's report only) has the hidden tests' answers", () => {
+  const p = problem({
+    tests: [...problem().tests, { args: [[3]], expected: [4, 5] }],
+  });
+  const { hiddenDetails } = gradeOutput(`${MARK}0 [0,1]\n${MARK}1 [9,9]\n${MARK}2 !boom`, p);
+  const tests = p.tests;
+  // ? one entry per hidden test, none for samples
+  assert.deepEqual(
+    hiddenDetails.map((d) => d.index),
+    tests.map((t, i) => (t.sample ? null : i)).filter((i) => i !== null),
+  );
+  assert.deepEqual(hiddenDetails[0].input, tests[1].args);
+  assert.deepEqual(hiddenDetails[0].expected, tests[1].expected);
+  assert.deepEqual(hiddenDetails[0].actual, [9, 9]);
+  // ? a crashed test has no "actual"
+  assert.equal("actual" in hiddenDetails[1], false);
 });
 
 test("the candidate's own prints are kept apart from test results", () => {

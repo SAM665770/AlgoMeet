@@ -5,8 +5,13 @@ const mono = { fontFamily: "'JetBrains Mono', monospace" };
 const show = (value) => JSON.stringify(value);
 
 // ! results of a Submit: sample tests show input / expected / actual; hidden
-// ! tests only say passed or failed, so their answers never reach the browser
+// ! tests only say passed or failed, so their answers never reach the candidate.
+// ! The interviewer's report passes `hiddenDetails` (the server sends it to the host only).
 function TestResults({ submission, isSubmitting, emptyText }) {
+  const hiddenByIndex = new Map(
+    (submission?.hiddenDetails || []).map((detail) => [detail.index, detail]),
+  );
+
   if (isSubmitting) {
     return (
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -70,6 +75,9 @@ function TestResults({ submission, isSubmitting, emptyText }) {
                 {result.sample ? "Example" : "Hidden test"} {result.index + 1}
               </span>
               {!result.sample && <EyeOffIcon className="size-3.5 text-muted-foreground" />}
+              {!result.sample && hiddenByIndex.has(result.index) && (
+                <span className="text-xs text-muted-foreground">hidden from the candidate</span>
+              )}
             </div>
 
             {result.sample && result.input && (
@@ -77,6 +85,17 @@ function TestResults({ submission, isSubmitting, emptyText }) {
                 <div>Input: {result.input.map(show).join(", ")}</div>
                 <div>Expected: {show(result.expected)}</div>
                 {"actual" in result && <div>Got: {show(result.actual)}</div>}
+              </div>
+            )}
+            {!result.sample && hiddenByIndex.has(result.index) && (
+              <div style={mono} className="mt-1.5 space-y-0.5 text-xs text-muted-foreground">
+                <div className="break-all">
+                  Input: {hiddenByIndex.get(result.index).input.map(show).join(", ")}
+                </div>
+                <div className="break-all">Expected: {show(hiddenByIndex.get(result.index).expected)}</div>
+                {"actual" in hiddenByIndex.get(result.index) && (
+                  <div className="break-all">Got: {show(hiddenByIndex.get(result.index).actual)}</div>
+                )}
               </div>
             )}
             {result.error && (
