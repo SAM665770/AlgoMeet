@@ -5,7 +5,7 @@
 ## Features
 
 - **Sign in** with Clerk (email or social login).
-- **Practice alone**: pick a problem, write code in a Monaco editor (the editor VS Code uses), **Run** it, or **Submit** it against all test cases, hidden ones included.
+- **Practice alone**: pick a problem, write code in a Monaco editor (the editor VS Code uses), **Run** it, or **Submit** it against all test cases, hidden ones included. Solved and attempted problems are marked on the Problems page, with progress per difficulty.
 - **Hidden test cases, graded on the server**: the browser only ever sees the example tests; hidden tests report passed / failed, never their answers.
 - **Sessions (1-on-1 rooms)**:
   - the host creates a session for a problem and a length (30 / 45 / 60 min); it shows up live on everyone's dashboard;
@@ -79,7 +79,8 @@ All routes need a signed-in user, except `/health` and `/api/inngest`.
 | PUT | `/api/session/:id/scorecard` | Host only: save the reviewed scorecard |
 | GET | `/api/chats/token` | Stream token for the signed-in user |
 | POST | `/api/code/run` | Run code (`language`, `code`) on Judge0; 10 runs a minute per user |
-| POST | `/api/code/submit` | Run code against the problem's tests, hidden ones included (`problemId`, optional `sessionId` to save it) |
+| POST | `/api/code/submit` | Run code against the problem's tests, hidden ones included (`problemId`, optional `sessionId` to save it); in practice it updates your progress |
+| GET | `/api/code/progress` | Your practice progress: `problemId`, `solved`, `solvedAt`, `attempts` per problem |
 | GET | `/health` | Health check |
 
 ## Running it locally
