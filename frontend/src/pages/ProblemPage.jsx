@@ -75,6 +75,12 @@ function ProblemWorkspace({ problem }) {
       return;
     }
 
+    // ? answers allowed in any order can't be compared as printed text
+    if (!problem.expectedOutput) {
+      toast("Code ran. Answers can be in any order here, so use Submit to check them.");
+      return;
+    }
+
     // ! the starter code prints the test cases; compare with the expected output
     if (testsPassed(result.output, problem.expectedOutput[language])) {
       triggerConfetti();

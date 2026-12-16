@@ -1,6 +1,7 @@
 import express from "express";
 import { protectRoute } from "../middlewares/protectRoute.middleware.js";
 import {
+  addFocusEvent,
   createSession,
   endSession,
   generateScorecard,
@@ -30,6 +31,7 @@ router.post("/:id/end", protectRoute, endSession);
 // ? interview report: notes and scorecard are host-only (checked in the controller)
 router.patch("/:id/notes", protectRoute, updateNotes);
 router.post("/:id/snapshots", protectRoute, saveSnapshots);
+router.post("/:id/focus-events", protectRoute, addFocusEvent);
 router.get("/:id/replay", protectRoute, getReplay);
 router.get("/:id/recordings", protectRoute, getRecordings);
 router.post("/:id/scorecard/generate", protectRoute, generateScorecard);

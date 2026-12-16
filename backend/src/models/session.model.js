@@ -46,6 +46,16 @@ const scorecardSchema = new mongoose.Schema(
   { _id: false, timestamps: { createdAt: false, updatedAt: true } },
 );
 
+// ? focus mode: the candidate left the tab or window, or left fullscreen
+const focusEventSchema = new mongoose.Schema(
+  {
+    type: { type: String, enum: ["tab", "window", "fullscreen-exit"], required: true },
+    at: { type: Date, required: true }, // ? server time when it started
+    durationMs: { type: Number, default: 0 }, // ? how long they were away (0 for fullscreen-exit)
+  },
+  { _id: false },
+);
+
 const sessionSchema = new mongoose.Schema(
   {
     problemTitle: {
@@ -90,6 +100,18 @@ const sessionSchema = new mongoose.Schema(
     endedAt: {
       type: Date,
       default: null,
+    },
+    // ! focus mode (chosen by the host): the candidate is asked to stay in
+    // ! fullscreen, and leaving the tab is logged for the interviewer
+    focusMode: {
+      type: Boolean,
+      default: false,
+    },
+    // ? newest last, at most 200; the host sees them live and in the report
+    focusEvents: {
+      type: [focusEventSchema],
+      default: [],
+      select: false,
     },
     // ? newest last, at most 20 (older ones are dropped)
     submissions: {

@@ -25,7 +25,7 @@ function WelcomeSection({ onCreateSession }) {
 
         <Button
           onClick={onCreateSession}
-          className="group h-12 rounded-lg px-6 gap-2 text-base text-foreground"
+          className="group h-12 rounded-lg px-6 gap-2 text-base"
         >
           <ZapIcon className="size-5" />
           Create Session

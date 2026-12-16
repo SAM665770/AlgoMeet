@@ -88,6 +88,8 @@ MongoDB checks and writes in one step, so if two people click Join at the same t
 4. **Hidden tests return only pass/fail**, never input, expected or actual output, so the candidate can't read the answers from the network tab.
 5. In a session, the result is saved on the session (last 20 submissions, with time and memory) and shown to both people.
 
+**How 45 problems were added without hand-writing 135 starter files:** each problem is written once in `tools/problems/defs.mjs` with a JavaScript reference solution. `generate.mjs` checks the reference against the hand-written examples (it refuses to generate if they disagree), computes the hidden tests' answers from the reference, and generates starter code in all three languages plus the expected "Run" output in each language's print format. Checked by running all 135 starters locally, and real solutions for 16 problems (covering every type) in all three languages through Run and through Submit on Judge0.
+
 **Why one run instead of one per test?** Judge0's public instance is rate-limited and each run takes a second or two; 7 tests in one run is 7× fewer calls.
 
 ### Code replay
@@ -117,6 +119,14 @@ MongoDB checks and writes in one step, so if two people click Join at the same t
 4. The result is saved as a **draft** marked "AI draft: not reviewed yet". The interviewer edits it and saves; only then is it "Reviewed by interviewer". **The AI never makes the decision.**
 5. Limits: 3 drafts per session (cost control); 503 if no API key is configured (the rest of the app works without AI); 502 if the AI call fails.
 6. Scorecard and notes are both `select: false`: the candidate never sees them.
+
+### Focus mode
+Suggested by a colleague; the host turns it on when creating the session (`frontend/src/hooks/useFocusMode.js`):
+1. The candidate sees a screen asking them to enter fullscreen (browsers only allow fullscreen after a click).
+2. The browser's own events detect leaving: `visibilitychange` (switched tab or minimised), window `blur` / `focus` (another app), and `fullscreenchange` (pressed Esc).
+3. Blips under 1.5 s are ignored (a notification stealing focus). Otherwise the candidate gets a warning, the interviewer gets a live toast through a Stream custom event (the same channel as the shared editor), and when the candidate comes back the event is saved with how long they were away.
+4. The **server** sets the time (now minus the time away), only the candidate's own browser can post events, and the events are `select: false` like the notes: only the host sees them, in a header badge and on the report.
+5. **Be honest about the limit:** a web page can't see a phone or a second laptop. Focus mode makes leaving the interview visible; it doesn't prevent cheating. The report says alerts are something to ask about, not proof, and they are deliberately **not** sent to the AI scorecard.
 
 ---
 
@@ -176,7 +186,7 @@ Inngest retries it; meanwhile `protectRoute` creates the user from Clerk on thei
 - Video and chat already scale on Stream's side.
 
 **What would you add next?**
-Yjs for real collaborative editing; problems and tests in the database with an admin screen instead of JS files; a focus mode (fullscreen, and the interviewer is told when the candidate switches tabs); WebSocket push instead of polling; unit tests for the test harness and the scorecard validation in CI.
+Yjs for real collaborative editing; problems and tests in the database with an admin screen instead of JS files; linked-list and tree problems; WebSocket push instead of polling; unit tests for the test harness and the scorecard validation in CI.
 
 **How do hidden tests work? Can the candidate cheat?**
 Section 2, "Hidden test cases". The tests and expected answers never leave the server, and for hidden tests the response only says pass/fail. They could still hard-code answers for the sample tests they can see, which is why the hidden ones exist.
@@ -232,7 +242,7 @@ Also don't call the editor "collaborative like Google Docs": it's shared, last-w
 - The shared editor is last-write-wins and limited to about 4.5 KB of code.
 - The public Judge0 instance can be slow or rate-limited; production would use a paid plan or self-hosted Judge0.
 - The "session ended" redirect can take up to 5 seconds (polling).
-- Only 5 problems, stored in a JS file.
+- 50 problems (23 Easy, 23 Medium, 4 Hard), stored in JS files, not a database; no linked-list or tree problems yet, because the test runner would need to build those structures in each language.
 
 ---
 

@@ -85,7 +85,7 @@ function CodeReplay({ snapshots, names = {} }) {
       </div>
 
       <div className="flex items-center gap-3">
-        <Button size="sm" className="gap-2 text-foreground" onClick={togglePlay}>
+        <Button size="sm" className="gap-2" onClick={togglePlay}>
           {playing ? <PauseIcon className="size-4" /> : <PlayIcon className="size-4" />}
           {playing ? "Pause" : index >= last ? "Replay" : "Play"}
         </Button>
@@ -120,7 +120,7 @@ function CodeReplay({ snapshots, names = {} }) {
               key={s}
               size="sm"
               variant={speed === s ? "default" : "ghost"}
-              className="px-2 text-foreground"
+              className="px-2"
               onClick={() => setSpeed(s)}
             >
               {s}x

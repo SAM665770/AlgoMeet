@@ -7,6 +7,7 @@ import {
   HistoryIcon,
   LoaderIcon,
   NotebookPenIcon,
+  ScanEyeIcon,
   VideoIcon,
 } from "lucide-react";
 import { useReplay, useSessionById } from "@/hooks/useSessions";
@@ -38,6 +39,40 @@ const Section = ({ icon: Icon, title, children, className }) => (
     </CardContent>
   </Card>
 );
+
+const FOCUS_TEXT = {
+  tab: "Switched to another tab",
+  window: "Left the browser window",
+  "fullscreen-exit": "Left fullscreen",
+};
+
+// ? focus mode alerts, for the host: when, what, and for how long
+const FocusLog = ({ events }) => {
+  if (!events.length) {
+    return <p className="text-sm text-muted-foreground">No alerts: the candidate stayed in the interview.</p>;
+  }
+  const awayMs = events.reduce((sum, e) => sum + (e.durationMs || 0), 0);
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">
+        {events.length} alert{events.length === 1 ? "" : "s"}, away for{" "}
+        {Math.max(1, Math.round(awayMs / 1000))} s in total. Alerts aren't proof of anything on their own:
+        ask the candidate about them.
+      </p>
+      <ul className="max-h-60 overflow-auto divide-y divide-border text-sm">
+        {events.map((e, i) => (
+          <li key={i} className="flex justify-between gap-4 py-2">
+            <span className="text-foreground">{FOCUS_TEXT[e.type] || e.type}</span>
+            <span className="text-muted-foreground shrink-0">
+              {new Date(e.at).toLocaleTimeString()}
+              {e.durationMs ? ` · ${Math.max(1, Math.round(e.durationMs / 1000))} s` : ""}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
 
 const duration = (start, end) =>
   start && end ? `${Math.max(1, Math.round((new Date(end) - new Date(start)) / 60000))} min` : null;
@@ -142,11 +177,19 @@ function SessionReportPage() {
               />
             </Section>
 
-            <Section icon={NotebookPenIcon} title="Your notes" className="lg:col-span-2">
-              <div className="h-72">
-                <NotesPanel sessionId={id} initialNotes={session.notes || ""} />
-              </div>
-            </Section>
+            <div className="lg:col-span-2 space-y-6">
+              <Section icon={NotebookPenIcon} title="Your notes">
+                <div className="h-72">
+                  <NotesPanel sessionId={id} initialNotes={session.notes || ""} />
+                </div>
+              </Section>
+
+              {session.focusMode && (
+                <Section icon={ScanEyeIcon} title="Focus mode">
+                  <FocusLog events={session.focusEvents || []} />
+                </Section>
+              )}
+            </div>
           </div>
         )}
       </div>

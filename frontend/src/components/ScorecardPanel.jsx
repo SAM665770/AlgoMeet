@@ -54,7 +54,7 @@ function ScorecardPanel({ sessionId, scorecard, enabled }) {
     <Button
       size="sm"
       variant={form ? "ghost" : "default"}
-      className="gap-2 text-foreground"
+      className="gap-2"
       disabled={!enabled || generate.isPending}
       onClick={() =>
         (!form || confirm("Replace this scorecard with a new AI draft?")) &&
@@ -185,7 +185,7 @@ function ScorecardPanel({ sessionId, scorecard, enabled }) {
         </span>
         <Button
           size="sm"
-          className="gap-2 text-foreground"
+          className="gap-2"
           disabled={save.isPending}
           onClick={() => save.mutate({ id: sessionId, scorecard: fromForm(form) })}
         >

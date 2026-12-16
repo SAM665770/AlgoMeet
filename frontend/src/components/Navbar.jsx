@@ -39,7 +39,6 @@ function Navbar() {
             asChild
             variant={isActive("/problems") ? "default" : "ghost"}
             size="sm"
-            className={"text-foreground"}
           >
             <Link to="/problems" className="flex items-center gap-2">
               <BookOpenIcon className="size-4" />

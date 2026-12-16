@@ -1,3 +1,5 @@
+import { MORE_PROBLEMS } from "./moreProblems";
+
 export const PROBLEMS = {
   "two-sum": {
     id: "two-sum",
@@ -346,6 +348,7 @@ print(maxArea([1,1]))  # Expected: 1`,
       java: "49\n1",
     },
   },
+  ...MORE_PROBLEMS,
 };
 
 export const LANGUAGE_CONFIG = {

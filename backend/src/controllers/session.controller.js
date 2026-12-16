@@ -49,6 +49,7 @@ export const createSession = asyncHandler(async (req, res) => {
   const durationMinutes = DURATIONS.includes(Number(req.body.durationMinutes))
     ? Number(req.body.durationMinutes)
     : 45;
+  const focusMode = req.body.focusMode === true;
   const userId = req.user._id;
   const clerkId = req.user.clerkId;
 
@@ -67,6 +68,7 @@ export const createSession = asyncHandler(async (req, res) => {
     host: userId,
     callId,
     durationMinutes,
+    focusMode,
   });
 
   try {
@@ -220,18 +222,19 @@ export const getSessionById = asyncHandler(async (req, res) => {
     return res.status(404).json({ message: "Session Not Found!!!" });
 
   const session = await Session.findById(id)
-    .select("+notes +scorecard")
+    .select("+notes +scorecard +focusEvents")
     .populate("host", USER_FIELDS)
     .populate("participant", USER_FIELDS);
 
   if (!session)
     return res.status(404).json({ message: "Session Not Found!!!" });
 
-  // ! notes and scorecard are the host's alone
+  // ! notes, scorecard and focus alerts are the host's alone
   const result = session.toObject();
   if (roleIn(session, req.user._id) !== "host") {
     delete result.notes;
     delete result.scorecard;
+    delete result.focusEvents;
   }
 
   // ? serverNow lets the timer use the server's clock, not a laptop's drifting one
@@ -316,6 +319,52 @@ export const updateNotes = asyncHandler(async (req, res) => {
 
   await Session.updateOne({ _id: session._id }, { notes });
   res.status(200).json({ message: "Notes saved" });
+});
+
+const FOCUS_TYPES = ["tab", "window", "fullscreen-exit"];
+const MAX_FOCUS_EVENTS = 200;
+const MAX_AWAY_MS = 6 * 60 * 60 * 1000;
+
+// ! focus mode: the candidate's browser reports leaving the tab or fullscreen
+// ? sent when they come back, with how long they were away; the time is the
+// ? server's (now - away), so a wrong laptop clock doesn't matter
+export const addFocusEvent = asyncHandler(async (req, res) => {
+  const session = await loadSession(req, res, { members: true });
+  if (!session) return;
+  if (roleIn(session, req.user._id) !== "participant")
+    return res.status(403).json({ message: "Only the candidate's focus is tracked" });
+  if (!session.focusMode)
+    return res.status(400).json({ message: "Focus mode is off for this session" });
+
+  // ? the last report can arrive just after the host ends the session
+  const endedLongAgo =
+    session.status === "completed" &&
+    Date.now() - new Date(session.endedAt || session.updatedAt).getTime() > 2 * 60 * 1000;
+  if (endedLongAgo)
+    return res.status(400).json({ message: "Session has already ended!!!" });
+
+  const { type } = req.body;
+  if (!FOCUS_TYPES.includes(type))
+    return res.status(400).json({ message: "Unknown focus event" });
+
+  const away = Number(req.body.durationMs);
+  const durationMs =
+    type === "fullscreen-exit" || !Number.isFinite(away)
+      ? 0
+      : Math.min(Math.max(0, Math.round(away)), MAX_AWAY_MS);
+
+  await Session.updateOne(
+    { _id: session._id },
+    {
+      $push: {
+        focusEvents: {
+          $each: [{ type, at: new Date(Date.now() - durationMs), durationMs }],
+          $slice: -MAX_FOCUS_EVENTS,
+        },
+      },
+    },
+  );
+  res.status(201).json({ message: "Focus event saved" });
 });
 
 // ! code replay: each person's browser sends its own edits in small batches
