@@ -79,7 +79,7 @@ function ScorecardPanel({ sessionId, scorecard, enabled }) {
         </p>
         {!enabled && (
           <p className="text-sm text-amber-500">
-            The AI scorecard isn't set up on this server yet (it needs a Gemini API key).
+            The AI scorecard isn't set up on this server yet (it needs an AI API key).
           </p>
         )}
         {draftButton}

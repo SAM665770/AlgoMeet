@@ -23,7 +23,7 @@
   - the test results and every submission;
   - the focus mode log (host only): what happened, when, and for how long;
   - **recordings** of the call;
-  - an **AI scorecard** (Google Gemini) drafted from the code, tests, chat and notes, which the interviewer edits and saves.
+  - an **AI scorecard** drafted from the code, tests, chat and notes, which the interviewer edits and saves.
 - **Dashboard**: live sessions (Join / Rejoin / Full), your completed sessions with their reports, and counts.
 - Light and dark theme.
 
@@ -37,7 +37,7 @@
 | Video and chat | Stream Video + Stream Chat |
 | Background jobs | Inngest (Clerk user-created / user-deleted events) |
 | Code execution | Judge0, called by our backend (runs and hidden tests) |
-| AI | Google Gemini (`@google/genai`, structured JSON output) for the scorecard |
+| AI | An LLM with structured JSON output, for the scorecard |
 
 ## Architecture
 
@@ -128,7 +128,7 @@ The live app runs as two services: the React app on **Vercel** and the API on **
 ```
 backend/src
   index.js                Express app: middleware, routes, production static files
-  lib/                    env, db, stream, inngest, judge0, testHarness, scorecard (Gemini)
+  lib/                    env, db, stream, inngest, judge0, testHarness, scorecard (AI draft)
   data/problemTests.js    every problem's test cases, hidden ones included (server only)
   middlewares/            protectRoute (Clerk auth + load or create the Mongo user)
   models/                 User, Session, CodeSnapshot
