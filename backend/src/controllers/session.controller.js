@@ -44,6 +44,7 @@ export const createSession = asyncHandler(async (req, res) => {
     });
     await channel.create();
   } catch (err) {
+    console.error("Stream setup failed for session", session._id, err);
     // ! rollback DB session if Stream fails
     await Session.findByIdAndDelete(session._id);
     return res.status(500).json({

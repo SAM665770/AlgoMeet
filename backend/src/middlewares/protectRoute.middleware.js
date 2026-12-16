@@ -1,5 +1,5 @@
 import asyncHandler from "express-async-handler";
-import { clerkClient, requireAuth } from "@clerk/express";
+import { clerkClient, getAuth } from "@clerk/express";
 import { User } from "../models/user.model.js";
 import { upsertStreamUser } from "../lib/stream.js";
 
@@ -33,13 +33,27 @@ const createUserFromClerk = async (clerkId) => {
   return user;
 };
 
+// ? clerkMiddleware() (in index.js) has already checked the token; an API should
+// ? answer 401 itself instead of Clerk's requireAuth(), which redirects (and is deprecated)
 export const protectRoute = [
-  requireAuth(),
   asyncHandler(async (req, res, next) => {
-    const clerkId = req.auth().userId;
+    const clerkId = getAuth(req).userId;
 
-    if (!clerkId)
+    if (!clerkId) {
+      // ? clerkMiddleware puts its reason in response headers; log it so a key
+      // ? mismatch or clock problem is visible instead of a bare 401
+      console.warn(
+        "401:",
+        req.method,
+        req.originalUrl,
+        "| token sent:",
+        Boolean(req.headers.authorization),
+        "| reason:",
+        res.getHeader("x-clerk-auth-reason"),
+        res.getHeader("x-clerk-auth-message") || "",
+      );
       return res.status(401).json({ message: "Unauthorized - Invalid Token" });
+    }
 
     // ! find user in DB by clerkId (or create them on their first request)
     const user =

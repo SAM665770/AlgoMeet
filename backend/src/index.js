@@ -24,7 +24,15 @@ app.use(
   }),
 );
 app.use("/api/inngest", serve({ client: inngest, functions }));
-app.use(clerkMiddleware()); // ? this add auth field to request object: req.auth()
+// ? this adds the auth field to the request object: req.auth()
+// ? Clerk tokens carry "not before"/"expires" times and Clerk allows 5 s of clock
+// ? difference. Development allows 60 s, for laptops whose clock is managed and
+// ? drifts; production keeps the strict default (servers sync their clocks).
+app.use(
+  clerkMiddleware(
+    ENV.NODE_ENV === "production" ? {} : { clockSkewInMs: 60_000 },
+  ),
+);
 
 app.get("/health", (req, res) => {
   res.status(200).json({ message: "api is up and running" });
@@ -46,6 +54,7 @@ if (ENV.NODE_ENV === "production") {
 
 // ! error handler: must come after the routes, or it never sees their errors
 app.use((err, req, res, next) => {
+  console.error(`${req.method} ${req.originalUrl} failed:`, err);
   const statusCode = res.statusCode !== 200 ? res.statusCode : 500;
   const message =
     ENV.NODE_ENV === "production" ? "Internal Server Error" : err.message;
