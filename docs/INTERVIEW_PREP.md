@@ -78,6 +78,7 @@ MongoDB checks and writes in one step, so if two people click Join at the same t
 2. Then **ends** the Stream call (`call.end()`) and **freezes** the chat channel. It doesn't delete them: deleting the call also deletes its recordings, and the report page needs the recording and the chat. If Stream fails, it's logged but the request still succeeds.
 3. The host's browser flushes the last code snapshots and goes to the report page; the participant's page polls every 5 s, sees `completed`, and goes back to the dashboard.
 4. "Leave call" for the host asks whether to end the session, so the session never stays "active" after everyone has left.
+5. **Stale sessions** (someone closed the tab without ending): when the lobby loads, at most once a minute, the backend asks Stream who is in each active call. A call that has been empty for 10 minutes, or a session older than 4 hours, is ended the same way as above. The 10-minute window means a dropped connection that rejoins doesn't kill a live interview. At scale this would be a scheduled job (Inngest cron) or Stream's `call.session_ended` webhook instead of piggybacking on lobby requests.
 
 ### Hidden test cases (Submit)
 `POST /api/code/submit` (`backend/src/controllers/code.controller.js`, `submitCode`):
