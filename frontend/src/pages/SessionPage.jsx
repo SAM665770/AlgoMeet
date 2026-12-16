@@ -241,7 +241,9 @@ function SessionPage() {
   };
 
   const header = (
-    <div className="flex items-start justify-between gap-3">
+    // ? title on top, badges and buttons below: side by side, the badges
+    // ? squeezed the title into one word per line in a narrow panel
+    <div className="space-y-3">
       <div>
         <h1 style={display} className="text-3xl font-bold text-foreground">
           {session?.problemTitle || "Loading..."}
@@ -250,12 +252,11 @@ function SessionPage() {
           <p className="text-muted-foreground mt-1">{problem.category}</p>
         )}
         <p className="text-sm text-muted-foreground mt-2">
-          Host: {session?.host?.name || "..."} • {session?.participant ? 2 : 1}/2
-          participants
+          Host: {session?.host?.name || "..."} • {session?.participant ? 2 : 1}/2 participants
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
+      <div className="flex flex-wrap items-center gap-2">
         {session?.status === "active" && (
           <SessionTimer
             startedAt={session.startedAt}
