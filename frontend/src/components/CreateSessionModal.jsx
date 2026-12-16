@@ -1,0 +1,109 @@
+import { Code2Icon, LoaderIcon, PlusIcon } from "lucide-react";
+import { PROBLEMS } from "@/data/problems";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+const display = { fontFamily: "'Space Grotesk', sans-serif" };
+const problems = Object.values(PROBLEMS);
+
+function CreateSessionModal({
+  isOpen,
+  onClose,
+  roomConfig,
+  setRoomConfig,
+  onCreateRoom,
+  isCreating,
+}) {
+  const handleProblemChange = (title) => {
+    const problem = problems.find((p) => p.title === title);
+    setRoomConfig({ problemTitle: title, difficulty: problem.difficulty });
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle style={display} className="text-2xl">
+            Create New Session
+          </DialogTitle>
+          <DialogDescription>
+            Pick a problem. Anyone on the dashboard can join as your partner.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4 py-2">
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-foreground">
+              Problem <span className="text-destructive">*</span>
+            </label>
+            <Select value={roomConfig.problemTitle} onValueChange={handleProblemChange}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Choose a coding problem..." />
+              </SelectTrigger>
+              <SelectContent>
+                {problems.map((problem) => (
+                  <SelectItem key={problem.id} value={problem.title}>
+                    {problem.title} ({problem.difficulty})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {roomConfig.problemTitle && (
+            <div className="flex gap-3 rounded-lg border border-chart-1/30 bg-chart-1/10 p-4">
+              <Code2Icon className="size-5 text-chart-1 shrink-0 mt-0.5" />
+              <div className="text-sm space-y-1">
+                <p className="font-semibold text-foreground">Room summary</p>
+                <p className="text-muted-foreground">
+                  Problem:{" "}
+                  <span className="font-medium text-foreground">
+                    {roomConfig.problemTitle}
+                  </span>
+                </p>
+                <p className="text-muted-foreground">
+                  Max participants:{" "}
+                  <span className="font-medium text-foreground">2 (1-on-1)</span>
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            className="gap-2 text-foreground"
+            onClick={onCreateRoom}
+            disabled={isCreating || !roomConfig.problemTitle}
+          >
+            {isCreating ? (
+              <LoaderIcon className="size-4 animate-spin" />
+            ) : (
+              <PlusIcon className="size-4" />
+            )}
+            {isCreating ? "Creating..." : "Create"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export default CreateSessionModal;

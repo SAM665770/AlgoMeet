@@ -1,0 +1,112 @@
+# AlgoMeet
+
+**Code together, learn together.** AlgoMeet is a platform for 1-on-1 coding interviews and pair programming: two people join a session, see and talk to each other over video, chat, and solve a problem in a **shared code editor** that runs JavaScript, Python and Java.
+
+## Features
+
+- **Sign in** with Clerk (email or social login).
+- **Practice alone**: pick a problem, write code in a Monaco editor (the editor VS Code uses), run it, and get confetti when the tests pass.
+- **Sessions (1-on-1 rooms)**:
+  - the host creates a session for a problem; it shows up live on everyone's dashboard;
+  - one other person can join (the join is atomic, so two people can't both grab the last seat);
+  - video call and chat (Stream);
+  - **shared editor**: both people see the same code, language and run output in real time;
+  - only the host can end the session; the other person is sent back to the dashboard automatically.
+- **Dashboard**: live sessions (Join / Rejoin / Full), your completed sessions, and counts.
+- Light and dark theme.
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, Vite, Tailwind CSS 4, shadcn/ui, TanStack Query, React Router, Monaco editor, react-resizable-panels |
+| Backend | Node.js, Express 5, Mongoose (MongoDB) |
+| Auth | Clerk (frontend sign-in, backend `requireAuth`) |
+| Video and chat | Stream Video + Stream Chat |
+| Background jobs | Inngest (Clerk user-created / user-deleted events) |
+| Code execution | Judge0, called by our backend |
+
+## Architecture
+
+```
+ Browser (React)                          Backend (Express)                    Services
+ ───────────────                          ─────────────────                    ────────
+ Clerk sign-in ─────────── Bearer token ─► clerkMiddleware + protectRoute ───► Clerk
+ TanStack Query ── /api/session ────────► session controller ───────────────► MongoDB
+                  /api/chats/token ─────► Stream token for the clerkId ─────► Stream
+                  /api/code/run ────────► Judge0 proxy (rate limited) ──────► Judge0
+ Stream Video SDK ◄──── video call + custom events (shared editor) ─────────► Stream
+ Stream Chat SDK  ◄──── chat channel (same id as the call) ─────────────────► Stream
+
+ Clerk ── user.created / user.deleted ─► Inngest ─► /api/inngest ─► MongoDB + Stream user
+```
+
+- **One id everywhere.** The Clerk user id is also the Stream user id. A Clerk token tells the backend who you are, and the backend signs a Stream token for that same id.
+- **A session = one MongoDB document + one Stream video call + one Stream chat channel**, all keyed by the session's `callId`.
+- **MongoDB is the source of truth** for who is in a session and whether it is active. Stream is the real-time layer.
+
+## API
+
+All routes need a signed-in user, except `/health` and `/api/inngest`.
+
+| Method | Route | What it does |
+|---|---|---|
+| POST | `/api/session` | Create a session (`problemTitle`, `difficulty`): DB row + Stream call + chat channel; deletes the DB row again if Stream fails |
+| GET | `/api/session/active` | Up to 20 active sessions, newest first |
+| GET | `/api/session/my-recent` | Your 20 most recent completed sessions |
+| GET | `/api/session/:id` | One session with its host and participant |
+| POST | `/api/session/:id/join` | Join as the participant (atomic: only if active, empty and not your own) |
+| POST | `/api/session/:id/end` | Host only: mark completed, then delete the Stream call and channel |
+| GET | `/api/chats/token` | Stream token for the signed-in user |
+| POST | `/api/code/run` | Run code (`language`, `code`) on Judge0; 10 runs a minute per user |
+| GET | `/health` | Health check |
+
+## Running it locally
+
+You need free accounts on [Clerk](https://clerk.com), [MongoDB Atlas](https://www.mongodb.com/atlas) and [Stream](https://getstream.io); [Inngest](https://www.inngest.com) is optional locally.
+
+1. **Backend**
+   ```bash
+   cd backend
+   cp .env.example .env      # fill in the keys
+   npm install
+   npm run dev               # http://localhost:3000
+   ```
+2. **Frontend**
+   ```bash
+   cd frontend
+   cp .env.example .env      # Clerk publishable key, API URL, Stream API key
+   npm install
+   npm run dev               # http://localhost:5173
+   ```
+3. **Inngest (optional locally):** `npx inngest-cli@latest dev`. Without it, the backend creates a new user on their first request instead.
+4. To try a session, sign in with two different accounts, for example in a normal window and a private window.
+
+## Deploying (one service)
+
+The root `package.json` builds the frontend and starts the backend, which serves the built React app when `NODE_ENV=production`. On Render (or similar):
+
+- Build command: `npm run build`; start command: `npm run start`.
+- Environment: everything in `backend/.env.example`, with `NODE_ENV=production` and `CLIENT_URL` set to the site's URL, plus the `VITE_*` variables at build time (`VITE_API_URL=/api`).
+- Inngest: connect the app at `https://<your-site>/api/inngest`, and send Clerk's `user.created` and `user.deleted` events to Inngest.
+
+## Project structure
+
+```
+backend/src
+  index.js                Express app: middleware, routes, production static files
+  lib/                    env, db, stream, inngest, judge0
+  middlewares/            protectRoute (Clerk auth + load or create the Mongo user)
+  models/                 User, Session
+  controllers/, routes/   session, chat (Stream token), code (run)
+frontend/src
+  pages/                  Home, Dashboard, Problems, Problem (practice), Session
+  components/             dashboard cards, editor, output, problem, video call + chat
+  hooks/                  useSessions (TanStack Query), useStreamClient, useCodeSync, useTheme
+  api/, lib/              API calls, axios (adds the Clerk token), Stream client, code runner
+  data/problems.js        problems, starter code and expected output
+```
+
+More notes: [backend/README.md](backend/README.md) (user sync and the join race condition) and [docs/INTERVIEW_PREP.md](docs/INTERVIEW_PREP.md).
+
+Based on [talent-iq](https://github.com/burakorkmez/talent-iq) by Burak Orkmez; rebuilt with shadcn/ui and extended with a shared editor, a server-side code runner, an atomic join, Stream rollback and an auth fallback.

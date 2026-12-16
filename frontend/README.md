@@ -16,10 +16,9 @@ Key Benefits That Mattered for AlgoMeet
 Massive reduction in boilerplate — No more repeating loading/error states across dashboard, problems, and session pages.
 Automatic background synchronization — When a candidate joins a session or the host ends it, other tabs/windows automatically get fresh data thanks to refetchOnWindowFocus and query invalidation.
 Built-in caching & deduplication — Multiple components asking for the same session data share the cache automatically.
-Optimistic updates & mutations — Using useMutation + queryClient.invalidateQueries() or setQueryData for instant UI feedback when creating/joining sessions.
-Excellent devtools — The TanStack Query Devtools were invaluable during development to inspect cache state and debug stale data issues.
-Seamless integration with our stack — Works perfectly with Axios for API calls and plays nicely with Clerk auth (we use cookie-based sessions via `withCredentials`).
+Mutations — Creating, joining and ending a session use useMutation, then queryClient.invalidateQueries() so the lists refetch.
+Integration with our stack — Works with Axios for API calls; an Axios interceptor adds the Clerk session token as a Bearer header.
 
-In the final architecture, I wrapped the app with QueryClientProvider, created custom hooks like useActiveSessions, useSessionById, useProblems, etc., making data fetching extremely clean and maintainable.
+In the final architecture, I wrapped the app with QueryClientProvider and created custom hooks in src/hooks/useSessions.js (useActiveSessions, useSessionById, useCreateSession, useJoinSession, useEndSession), making data fetching clean and maintainable.
 Would I choose it again? 100%. For any data-heavy React application, especially one with real-time collaboration elements like AlgoMeet, TanStack Query is one of the highest-ROI libraries you can add.
 It let us focus on building the actual interview experience — video calls with Stream, the VS Code-powered editor, and live chat — instead of fighting state management.
