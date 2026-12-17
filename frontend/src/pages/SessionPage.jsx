@@ -334,7 +334,11 @@ function SessionPage() {
   return (
     <div className="h-screen flex flex-col bg-background">
       {focus.needsFullscreen && (
-        <FocusModeGate hasStarted={focus.hasStarted} onEnter={focus.enterFullscreen} />
+        <FocusModeGate
+          hasStarted={focus.hasStarted}
+          leftForShare={focus.leftForShare}
+          onEnter={focus.enterFullscreen}
+        />
       )}
       <Navbar />
 
@@ -432,6 +436,7 @@ function SessionPage() {
                       chatClient={chatClient}
                       channel={channel}
                       onLeave={handleLeaveCall}
+                      onScreenShareClick={focus.expectSharePicker}
                     />
                   </StreamCall>
                 </StreamVideo>
