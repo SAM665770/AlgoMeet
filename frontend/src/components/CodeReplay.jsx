@@ -65,7 +65,7 @@ function CodeReplay({ snapshots, names = {} }) {
   };
 
   return (
-    <div className="flex-1 flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="text-muted-foreground">
           <span className="font-medium text-foreground">
@@ -79,8 +79,7 @@ function CodeReplay({ snapshots, names = {} }) {
         </span>
       </div>
 
-      {/* ? at least 20rem; taller when the report card has room to fill */}
-      <div className="flex-1 min-h-80 rounded-md overflow-hidden border border-border">
+      <div className="h-96 rounded-md overflow-hidden border border-border">
         <Editor
           height="100%"
           language={LANGUAGE_CONFIG[current.language]?.monacoLang || "plaintext"}
