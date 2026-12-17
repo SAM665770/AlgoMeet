@@ -261,6 +261,12 @@ export const getSessionById = asyncHandler(async (req, res) => {
     delete result.scorecard;
     delete result.focusEvents;
     delete result.inviteCode;
+  }
+  // ! hidden tests' details: the host always; the candidate only once the
+  // ! session is over, so they can learn from it; never anyone else
+  const seesHidden =
+    role === "host" || (role === "participant" && session.status !== "active");
+  if (!seesHidden) {
     for (const submission of result.submissions || []) delete submission.hiddenDetails;
   }
 

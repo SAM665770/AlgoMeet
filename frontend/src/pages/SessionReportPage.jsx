@@ -139,16 +139,28 @@ function SessionReportPage() {
           </Badge>
         </div>
 
-        {/* ? items-start: each card keeps its own height, so a tall column next to it
-            ? leaves no empty space inside the card */}
+        {/* ? two independent columns: each card sits right under the one above it,
+            ? so a tall card on one side leaves no gap on the other */}
         <div className="grid gap-6 lg:grid-cols-5 lg:items-start">
-          <Section icon={HistoryIcon} title="Code replay" className="lg:col-span-3">
-            {loadingReplay ? (
-              <LoaderIcon className="size-6 animate-spin text-primary" />
-            ) : (
-              <CodeReplay snapshots={replayData?.snapshots || []} names={names} />
+          <div className="lg:col-span-3 space-y-6">
+            <Section icon={HistoryIcon} title="Code replay">
+              {loadingReplay ? (
+                <LoaderIcon className="size-6 animate-spin text-primary" />
+              ) : (
+                <CodeReplay snapshots={replayData?.snapshots || []} names={names} />
+              )}
+            </Section>
+
+            {isHost && (
+              <Section icon={ClipboardCheckIcon} title="Scorecard">
+                <ScorecardPanel
+                  sessionId={id}
+                  scorecard={session.scorecard}
+                  enabled={data.scorecardEnabled}
+                />
+              </Section>
             )}
-          </Section>
+          </div>
 
           <div className="lg:col-span-2 space-y-6">
             <Section icon={FlaskConicalIcon} title="Test results">
@@ -167,34 +179,21 @@ function SessionReportPage() {
             <Section icon={VideoIcon} title="Recordings">
               <RecordingsList sessionId={id} />
             </Section>
-          </div>
-        </div>
 
-        {isHost && (
-          <div className="grid gap-6 lg:grid-cols-5 lg:items-start">
-            <Section icon={ClipboardCheckIcon} title="Scorecard" className="lg:col-span-3">
-              <ScorecardPanel
-                sessionId={id}
-                scorecard={session.scorecard}
-                enabled={data.scorecardEnabled}
-              />
-            </Section>
-
-            <div className="lg:col-span-2 space-y-6">
+            {isHost && (
               <Section icon={NotebookPenIcon} title="Your notes">
                 {/* ? no fixed height: the box grows with the notes */}
                 <NotesPanel sessionId={id} initialNotes={session.notes || ""} />
-
               </Section>
+            )}
 
-              {session.focusMode && (
-                <Section icon={ScanEyeIcon} title="Focus mode">
-                  <FocusLog events={session.focusEvents || []} />
-                </Section>
-              )}
-            </div>
+            {isHost && session.focusMode && (
+              <Section icon={ScanEyeIcon} title="Focus mode">
+                <FocusLog events={session.focusEvents || []} />
+              </Section>
+            )}
           </div>
-        )}
+        </div>
       </div>
     </div>
   );

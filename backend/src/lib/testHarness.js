@@ -216,7 +216,8 @@ const sameValue = (actual, expected, problem) =>
  * Reads the marked lines from the program's output and grades every test.
  * In `results`, hidden tests report only passed / failed (and an error message):
  * never their input or expected answer. `hiddenDetails` has those, for the
- * interviewer's report only; it must never be sent to the candidate.
+ * report: the host's, and the candidate's once the session has ended. It must
+ * never be sent while the interview is live.
  */
 export const gradeOutput = (stdout, problem) => {
   const lines = new Map();
