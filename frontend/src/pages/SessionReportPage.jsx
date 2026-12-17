@@ -24,9 +24,11 @@ import { Card, CardContent } from "@/components/ui/card";
 
 const display = { fontFamily: "'Space Grotesk', sans-serif" };
 
-const Section = ({ icon: Icon, title, children, className }) => (
-  <Card className={`bg-card border-border ${className || ""}`}>
-    <CardContent className="p-6">
+// ? fill: the content stretches to the card's full height (the card is as tall as
+// ? its grid row), so a tall neighbour doesn't leave an empty gap at the bottom
+const Section = ({ icon: Icon, title, children, className, fill }) => (
+  <Card className={`bg-card border-border ${fill ? "flex flex-col" : ""} ${className || ""}`}>
+    <CardContent className={`p-6 ${fill ? "flex-1 flex flex-col" : ""}`}>
       <div className="flex items-center gap-3 mb-4">
         <div className="p-2 bg-primary/10 rounded-lg">
           <Icon className="size-5 text-primary" />
@@ -59,7 +61,8 @@ const FocusLog = ({ events }) => {
         {Math.max(1, Math.round(awayMs / 1000))} s in total. Alerts aren't proof of anything on their own:
         ask the candidate about them.
       </p>
-      <ul className="max-h-60 overflow-auto divide-y divide-border text-sm">
+      {/* ? pr-3: a gap between the times and the scrollbar */}
+      <ul className="max-h-60 overflow-auto pr-3 divide-y divide-border text-sm">
         {events.map((e, i) => (
           <li key={i} className="flex justify-between gap-4 py-2">
             <span className="text-foreground">{FOCUS_TEXT[e.type] || e.type}</span>
@@ -139,7 +142,7 @@ function SessionReportPage() {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-5">
-          <Section icon={HistoryIcon} title="Code replay" className="lg:col-span-3">
+          <Section icon={HistoryIcon} title="Code replay" className="lg:col-span-3" fill>
             {loadingReplay ? (
               <LoaderIcon className="size-6 animate-spin text-primary" />
             ) : (
@@ -179,9 +182,9 @@ function SessionReportPage() {
 
             <div className="lg:col-span-2 space-y-6">
               <Section icon={NotebookPenIcon} title="Your notes">
-                <div className="h-72">
-                  <NotesPanel sessionId={id} initialNotes={session.notes || ""} />
-                </div>
+                {/* ? no fixed height: the box grows with the notes */}
+                <NotesPanel sessionId={id} initialNotes={session.notes || ""} />
+
               </Section>
 
               {session.focusMode && (

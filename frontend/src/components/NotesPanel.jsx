@@ -65,7 +65,7 @@ function NotesPanel({ sessionId, initialNotes = "" }) {
         onChange={handleChange}
         maxLength={20000}
         placeholder="How is the candidate approaching the problem? Communication, hints given, edge cases they missed..."
-        className="flex-1 min-h-32 w-full resize-none rounded-md border border-border bg-background p-3 text-sm text-foreground outline-none focus:border-primary"
+        className="flex-1 min-h-24 w-full resize-none field-sizing-content rounded-md border border-border bg-background p-3 text-sm text-foreground outline-none focus:border-primary"
       />
     </div>
   );
