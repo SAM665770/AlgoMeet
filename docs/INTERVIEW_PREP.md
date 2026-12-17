@@ -11,7 +11,7 @@ One habit helps in almost every answer: say what you picked, what you didn't pic
 ### 1. Tell me about your project.
 > So it's called AlgoMeet. It's a site for doing coding interviews online.
 >
-> The interviewer makes a session, picks a problem, and sends the candidate a private link. When the candidate joins, they're on a video call together, and there's a shared code editor next to it. Both of them see the same code, and they can run it in JavaScript, Python or Java.
+> The interviewer makes a session, picks a problem, and sends the candidate a private link. When the candidate joins, they're on a video call together, and there's a shared code editor next to it. Both of them can type in it and both see the same code, and they can run it in JavaScript, Python or Java. They can also chat, share their screen, and record the call if they want to watch it again later.
 >
 > When the candidate submits, the server checks the code against test cases, and some of those are hidden, so you can't just look up the answers. And after the interview, the interviewer gets a report. They can replay how the code was written, see which tests passed, watch the recording, and there's an AI draft of a scorecard that they go through and fix before saving.
 >
@@ -155,6 +155,24 @@ If they keep going:
 - Mongo helped with the join: the "is the seat free" check and the save are one operation.
 - It hurt in places. There are no foreign keys, so nothing stops a session pointing at a deleted user. And a report like "sessions per interviewer" is easier in SQL.
 - I did some things the SQL way anyway. The replay snapshots have their own collection, so the session doesn't keep growing (a Mongo document maxes out at 16 MB). And progress has a unique rule on user + problem, which is basically a composite key.
+
+### "Where are the hidden test cases, and how are they checked?"
+> They're in the backend, in two data files, one entry per problem. Each test is just the arguments and the expected answer, and a flag saying whether it's a sample. The frontend never gets that file. The browser only gets the problem description and the samples.
+>
+> When you submit, your code goes to my backend. The backend looks up that problem's tests and writes a small test program underneath your function, in whichever language you used. That program calls your function once per test and prints each result as JSON, with a marker in front so I can tell it apart from your own prints. The whole thing goes to Judge0 as one run, so it's one round trip, not one per test.
+>
+> Then the backend reads the marked lines back and compares each one to the expected answer. It compares them as JSON, so it works the same in all three languages. For problems where the order doesn't matter, it sorts both first. If your code crashes on one test, only that test fails.
+>
+> What goes back to the browser: for samples, the input, expected and your output, like LeetCode. For hidden ones, just passed or failed. The details are saved in the database in a field that's hidden by default, and they only come out on the report once the interview's over.
+
+### "How did you make two people edit the same code?"
+> I didn't want to run a separate WebSocket server just for that. Both people are already connected to the same Stream video call, and Stream lets you send small custom messages over that call. So I used that.
+>
+> When you type, the editor waits about 300 milliseconds after you stop, so it's not sending on every key, and then it sends the whole code and the language to the other person. The other side gets the message and puts that code in their editor. Same idea for Run: the output gets sent across, so both see it.
+>
+> Two things I had to get right. First, the echo. When the code arrives and goes into my editor, that counts as a change, and the first version sent it straight back. So now it only sends what you typed yourself, never what you just received. Second, joining late. When someone joins or rejoins, the interviewer's browser sends them the current code straight away, so they don't start with an empty editor and wipe out the work.
+>
+> The limits: it's last write wins, so if both type at the exact same moment, one edit can overwrite the other. In an interview people take turns, so it's fine, but a real fix would be a CRDT like Yjs. And Stream caps each message at about 5 KB, so very long code doesn't sync live. The app warns you when that happens.
 
 ### "Why not ...?"
 - **Next.js instead of React with Vite:** everything's behind a login, so there's nothing to render on the server. Plain React is simpler.
