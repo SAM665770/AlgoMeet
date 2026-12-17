@@ -2,6 +2,14 @@ import { useState } from "react";
 import { Loader2Icon, SaveIcon, SparklesIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import { useGenerateScorecard, useSaveScorecard } from "@/hooks/useSessions";
 
 const RECOMMENDATIONS = [
@@ -25,8 +33,20 @@ const LISTS = [
   ["followUpQuestions", "Follow-up questions"],
 ];
 
+// ? text boxes grow with their text (field-sizing), so there are no small boxes
+// ? with their own scrollbars; rows is the starting height where that's unsupported
 const field =
-  "w-full rounded-md border border-border bg-background p-2 text-sm text-foreground outline-none focus:border-primary";
+  "w-full rounded-md border border-border bg-background px-3 py-2 text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20";
+const growing = `${field} resize-none field-sizing-content`;
+const fieldLabel = "text-sm font-medium text-foreground";
+
+// ? 1-2 red, 3 amber, 4-5 green, for the selected score button
+const scoreTone = (n) =>
+  n <= 2
+    ? "bg-destructive text-white border-destructive"
+    : n === 3
+      ? "bg-amber-500 text-black border-amber-500"
+      : "bg-chart-1 text-black border-chart-1";
 
 // ? lists are edited as one item per line
 const toForm = (scorecard) => ({
@@ -96,57 +116,73 @@ function ScorecardPanel({ sessionId, scorecard, enabled }) {
         {draftButton}
       </div>
 
-      <label className="block space-y-1">
-        <span className="text-sm font-medium text-foreground">Recommendation</span>
-        <select
-          className={field}
+      <div className="space-y-1.5">
+        <span className={fieldLabel}>Recommendation</span>
+        <Select
           value={form.recommendation}
-          onChange={(e) => setForm({ ...form, recommendation: e.target.value })}
+          onValueChange={(value) => setForm({ ...form, recommendation: value })}
         >
-          {RECOMMENDATIONS.map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
+          <SelectTrigger className="w-full sm:w-56" aria-label="Recommendation">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {RECOMMENDATIONS.map(([value, label]) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
 
-      <label className="block space-y-1">
-        <span className="text-sm font-medium text-foreground">Summary</span>
+      <label className="block space-y-1.5">
+        <span className={fieldLabel}>Summary</span>
         <textarea
-          className={field}
+          className={growing}
           rows={4}
           value={form.summary}
           onChange={(e) => setForm({ ...form, summary: e.target.value })}
         />
       </label>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        {SCORES.map(([key, label]) => (
-          <div key={key} className="space-y-1 rounded-md border border-border p-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-medium text-foreground">{label}</span>
-              <select
-                className="rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground"
-                value={form.scores[key].score}
-                onChange={(e) => setScore(key, "score", Number(e.target.value))}
-                aria-label={`${label} score`}
-              >
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <option key={n} value={n}>
-                    {n} / 5
-                  </option>
-                ))}
-              </select>
+      {/* ? one score per row: the reasons are sentences, too long for half a column */}
+      <div className="space-y-3">
+        {SCORES.map(([key, label]) => {
+          const current = form.scores[key].score;
+          return (
+            <div key={key} className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className={fieldLabel}>{label}</span>
+                <div className="flex gap-1" role="radiogroup" aria-label={`${label} score`}>
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      role="radio"
+                      aria-checked={current === n}
+                      onClick={() => setScore(key, "score", n)}
+                      className={cn(
+                        "size-8 rounded-md border text-sm font-semibold transition-colors",
+                        current === n
+                          ? scoreTone(n)
+                          : "border-border text-muted-foreground hover:border-primary hover:text-foreground",
+                      )}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <textarea
+                className={growing}
+                rows={2}
+                value={form.scores[key].reason}
+                onChange={(e) => setScore(key, "reason", e.target.value)}
+                aria-label={`${label} reason`}
+              />
             </div>
-            <textarea
-              className={field}
-              rows={2}
-              value={form.scores[key].reason}
-              onChange={(e) => setScore(key, "reason", e.target.value)}
-            />
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -154,10 +190,10 @@ function ScorecardPanel({ sessionId, scorecard, enabled }) {
           ["timeComplexity", "Time complexity"],
           ["spaceComplexity", "Space complexity"],
         ].map(([key, label]) => (
-          <label key={key} className="block space-y-1">
-            <span className="text-sm font-medium text-foreground">{label}</span>
+          <label key={key} className="block space-y-1.5">
+            <span className={fieldLabel}>{label}</span>
             <input
-              className={field}
+              className={cn(field, "font-mono")}
               value={form[key]}
               onChange={(e) => setForm({ ...form, [key]: e.target.value })}
             />
@@ -166,12 +202,12 @@ function ScorecardPanel({ sessionId, scorecard, enabled }) {
       </div>
 
       {LISTS.map(([key, label]) => (
-        <label key={key} className="block space-y-1">
-          <span className="text-sm font-medium text-foreground">
-            {label} <span className="text-xs text-muted-foreground">(one per line)</span>
+        <label key={key} className="block space-y-1.5">
+          <span className={fieldLabel}>
+            {label} <span className="text-xs font-normal text-muted-foreground">(one per line)</span>
           </span>
           <textarea
-            className={field}
+            className={growing}
             rows={3}
             value={form[key]}
             onChange={(e) => setForm({ ...form, [key]: e.target.value })}
