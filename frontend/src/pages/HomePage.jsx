@@ -12,9 +12,18 @@ import {
   MicIcon,
   PhoneIcon,
   FileIcon,
+  XIcon,
 } from "lucide-react";
 import { SignInButton } from "@clerk/clerk-react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Card, CardContent } from "@/components/ui/card";
 import ThemeToggle from "@/components/ThemeToggle";
 
@@ -109,13 +118,44 @@ function HomePage() {
                   <ArrowRightIcon className="size-4" />
                 </Button>
               </SignInButton>
-              <Button
-                variant="outline"
-                className="h-12 rounded-lg px-6 gap-2 text-base font-medium"
-              >
-                <VideoIcon className="size-5" />
-                Watch Demo
-              </Button>
+              {/* ? the demo plays in a popup on this page; closing it unmounts the
+                  ? video, which stops it */}
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="h-12 rounded-lg px-6 gap-2 text-base font-medium"
+                  >
+                    <VideoIcon className="size-5" />
+                    Watch Demo
+                  </Button>
+                </DialogTrigger>
+                <DialogContent
+                  showCloseButton={false}
+                  className="gap-0 overflow-hidden bg-black p-0 sm:max-w-5xl"
+                >
+                  <DialogTitle className="sr-only">AlgoMeet demo</DialogTitle>
+                  <DialogDescription className="sr-only">
+                    A 78-second walkthrough of an interview in AlgoMeet.
+                  </DialogDescription>
+                  <video
+                    src="/demo/algomeet-demo.mp4"
+                    poster="/demo/algomeet-demo-poster.jpg"
+                    className="aspect-video w-full"
+                    controls
+                    autoPlay
+                    playsInline
+                  />
+                  <DialogClose asChild>
+                    <button
+                      className="absolute right-3 top-3 rounded-full bg-black/60 p-1.5 text-white hover:bg-black/80"
+                      aria-label="Close the demo"
+                    >
+                      <XIcon className="size-5" />
+                    </button>
+                  </DialogClose>
+                </DialogContent>
+              </Dialog>
             </div>
           </div>
 
