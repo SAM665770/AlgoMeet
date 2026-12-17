@@ -273,6 +273,16 @@ Why it's a good story: it's real, it shows you debugged step by step instead of 
 ### Another good one: the editors echoing each other
 > When I first synced the two editors, typing in one sent the code to the other. The other one treated that as a change and sent it back, forever. The fix was to only send changes you made yourself, not changes you received.
 
+### Found while testing with two accounts: the candidate couldn't rejoin
+> I tested a full interview with two accounts. The candidate's tab closed by accident, and when they came back, the app said the session was full. They were in the only seat themselves! The page was using a cached copy of the session from before they joined, so it thought they were a stranger and tried to join again. The server refused, because the seat was taken. I fixed both sides: the page waits for fresh data before deciding to join, and the server now treats "you're already in this seat" as a rejoin. The timer keeps running from where it was.
+
+### Found while testing: screen sharing set off focus mode
+> With focus mode on, the candidate shared their screen, and the interviewer got a "left fullscreen" alert. That's a false alarm, and it's unfair: when you share, the browser's own screen picker takes the page out of fullscreen. So two of my features were fighting each other.
+>
+> The fix: when the candidate clicks Share screen, the app expects that. The fullscreen exit right after the click isn't reported, and the candidate sees "that's expected, go back to fullscreen". The trade-off I thought about: if I ignored everything while the picker is open, someone could use it to hide a real switch to another app. So time away only gets a 30-second grace instead of 1.5 seconds; anything longer is still reported.
+
+Why these are good: they show you tested it like a real user, not only with unit tests, and that you think about fairness to the candidate as well as cheating.
+
 ---
 
 ## 7. Other decisions they may ask about
@@ -290,7 +300,10 @@ Why it's a good story: it's real, it shows you debugged step by step instead of 
 > It follows you to any device, and only a real Submit that passes the server's tests can mark a problem solved, so you can't fake it by editing your browser's storage.
 
 **What is focus mode, and does it stop cheating?**
-> If the interviewer turns it on, the candidate works in fullscreen. If they switch tabs or apps, the interviewer gets a live alert, and it's logged with how long they were away. But I'm upfront about the limit: a web page can't see a phone or a second laptop. It makes leaving the interview visible; it doesn't prevent cheating. That's why the report calls alerts something to ask about, not proof.
+> If the interviewer turns it on, the candidate works in fullscreen. If they switch tabs or apps, the interviewer gets a live alert, and it's logged with how long they were away. But I'm upfront about the limit: a web page can't see a phone or a second laptop. It makes leaving the interview visible; it doesn't prevent cheating. That's why the report calls alerts something to ask about, not proof. And it shouldn't punish normal things: sharing your screen used to trigger an alert, so I fixed that (see the bug stories).
+
+**What did you change after using it yourself?**
+> Quite a lot of the UI. When I ran real interviews with two accounts, it was hard to read the problem and write code at the same time, so the session page became three columns, problem, editor and call, with an output panel you can collapse like on LeetCode. The scorecard editor had tiny boxes that scrolled on their own; now the boxes grow with the text, and scores are 1 to 5 buttons instead of dropdowns. The replay got step buttons, so you can go through the code one change at a time. Small things, but that's what makes people actually use a tool.
 
 **How did you add 45 problems without writing 135 starter files by hand?**
 > I wrote each problem once, with one reference solution, and a small script generates the starter code in all three languages. Before it generates anything, it checks the solution against the examples, so a wrong example can't slip in. It also works out the hidden tests' answers itself. CI fails if someone edits a problem without regenerating.
@@ -325,5 +338,6 @@ Keep these open in VS Code. Only open them if asked.
 | Hidden test runner | `backend/src/lib/testHarness.js` |
 | AI scorecard and its checks | `backend/src/lib/scorecard.js` |
 | Editor sync | `frontend/src/hooks/useCodeSync.js` |
+| Focus mode, and the screen-share exception | `frontend/src/hooks/useFocusMode.js` |
 
-**Before the demo:** run the "Keep the API awake" GitHub Action, sign in with two accounts (one in a private window), create a session, copy the invite link into the second window, and go through join → code together → Submit → end → report.
+**Before the demo:** run the "Keep the API awake" GitHub Action, sign in with two accounts (one in a private window), create a session with focus mode on, copy the invite link into the second window, and go through join → code together → share a screen → Submit → end → report (replay, scorecard draft, notes).
