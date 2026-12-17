@@ -54,7 +54,7 @@ Take them through one interview, start to finish:
 >
 > The rule I started from was: the answers never leave the server. So the tests only exist on the backend. When you submit, the server puts a small bit of code around your function. It calls your function once per test, and prints each result with a marker in front. All of that runs on Judge0 in one go, then I read the marked lines back and compare them.
 >
-> For sample tests you see everything, same as LeetCode. For hidden ones, the candidate's browser only ever gets "passed" or "failed". So even if they open dev tools, there's nothing in there. The interviewer does see the hidden inputs and answers, but only on the report, afterwards.
+> For sample tests you see everything, same as LeetCode. For hidden ones, the candidate's browser only ever gets "passed" or "failed". So even if they open dev tools, there's nothing in there. Once the interview's over, though, both of them can see the hidden inputs and answers on the report. Hiding them is about keeping the interview fair. Afterwards, the candidate should be able to see what they got wrong.
 >
 > The annoying part was doing it in three languages. Java especially, because everything needs a type, and Judge0 wants a particular class name.
 

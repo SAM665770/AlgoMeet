@@ -6,7 +6,8 @@ const show = (value) => JSON.stringify(value);
 
 // ! results of a Submit: sample tests show input / expected / actual; hidden
 // ! tests only say passed or failed, so their answers never reach the candidate.
-// ! The interviewer's report passes `hiddenDetails` (the server sends it to the host only).
+// ! The report passes `hiddenDetails`: the server sends it to the host, and to the
+// ! candidate only after the session has ended.
 function TestResults({ submission, isSubmitting, emptyText }) {
   const hiddenByIndex = new Map(
     (submission?.hiddenDetails || []).map((detail) => [detail.index, detail]),
@@ -76,7 +77,7 @@ function TestResults({ submission, isSubmitting, emptyText }) {
               </span>
               {!result.sample && <EyeOffIcon className="size-3.5 text-muted-foreground" />}
               {!result.sample && hiddenByIndex.has(result.index) && (
-                <span className="text-xs text-muted-foreground">hidden from the candidate</span>
+                <span className="text-xs text-muted-foreground">hidden during the interview</span>
               )}
             </div>
 

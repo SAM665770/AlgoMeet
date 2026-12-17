@@ -8,7 +8,8 @@ const submissionSchema = new mongoose.Schema(
     passed: { type: Number, required: true },
     total: { type: Number, required: true },
     results: { type: Array, default: [] }, // ? per test: passed, error; samples also input/expected/actual
-    // ! hidden tests' input / expected / actual: the interviewer's report only.
+    // ! hidden tests' input / expected / actual: for the report (the host's, and the
+    // ! candidate's after the session ends), never during it.
     // ! select: false, so no query returns it unless it asks for it
     hiddenDetails: { type: Array, default: undefined, select: false },
     error: { type: String, default: "" }, // ? compile error or runner failure
