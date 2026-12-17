@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Loader2Icon, SaveIcon, SparklesIcon } from "lucide-react";
+import { CheckIcon, Loader2Icon, SaveIcon, SparklesIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -66,6 +66,11 @@ function ScorecardPanel({ sessionId, scorecard, enabled }) {
   const generate = useGenerateScorecard();
   const save = useSaveScorecard();
   const [form, setForm] = useState(() => (scorecard ? toForm(scorecard) : null));
+  // ? the form as last saved: the Save button turns into "Saved" until something changes
+  const [savedJson, setSavedJson] = useState(() =>
+    scorecard?.status === "final" ? JSON.stringify(toForm(scorecard)) : null,
+  );
+  const isSaved = !!form && savedJson === JSON.stringify(form);
 
   const setScore = (key, part, value) =>
     setForm((f) => ({ ...f, scores: { ...f.scores, [key]: { ...f.scores[key], [part]: value } } }));
@@ -110,8 +115,12 @@ function ScorecardPanel({ sessionId, scorecard, enabled }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Badge variant="outline" className={scorecard?.status === "final" ? "text-chart-1" : "text-amber-500"}>
-          {scorecard?.status === "final" ? "Reviewed by interviewer" : "AI draft: not reviewed yet"}
+        <Badge variant="outline" className={isSaved ? "text-chart-1" : "text-amber-500"}>
+          {isSaved
+            ? "Reviewed by interviewer"
+            : scorecard?.status === "final"
+              ? "Unsaved changes"
+              : "AI draft: not reviewed yet"}
         </Badge>
         {draftButton}
       </div>
@@ -217,16 +226,29 @@ function ScorecardPanel({ sessionId, scorecard, enabled }) {
 
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-muted-foreground">
-          {scorecard?.model && `Drafted by ${scorecard.model}. `}AI can be wrong: check it against the replay and the tests.
+          AI can be wrong: check it against the replay and the tests.
         </span>
         <Button
           size="sm"
+          variant={isSaved ? "outline" : "default"}
           className="gap-2"
-          disabled={save.isPending}
-          onClick={() => save.mutate({ id: sessionId, scorecard: fromForm(form) })}
+          disabled={save.isPending || isSaved}
+          onClick={() => {
+            const saving = JSON.stringify(form);
+            save.mutate(
+              { id: sessionId, scorecard: fromForm(form) },
+              { onSuccess: () => setSavedJson(saving) },
+            );
+          }}
         >
-          {save.isPending ? <Loader2Icon className="size-4 animate-spin" /> : <SaveIcon className="size-4" />}
-          Save scorecard
+          {save.isPending ? (
+            <Loader2Icon className="size-4 animate-spin" />
+          ) : isSaved ? (
+            <CheckIcon className="size-4" />
+          ) : (
+            <SaveIcon className="size-4" />
+          )}
+          {save.isPending ? "Saving..." : isSaved ? "Saved" : "Save scorecard"}
         </Button>
       </div>
     </div>

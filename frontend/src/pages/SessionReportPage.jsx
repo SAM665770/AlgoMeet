@@ -24,11 +24,9 @@ import { Card, CardContent } from "@/components/ui/card";
 
 const display = { fontFamily: "'Space Grotesk', sans-serif" };
 
-// ? fill: the content stretches to the card's full height (the card is as tall as
-// ? its grid row), so a tall neighbour doesn't leave an empty gap at the bottom
-const Section = ({ icon: Icon, title, children, className, fill }) => (
-  <Card className={`bg-card border-border ${fill ? "flex flex-col" : ""} ${className || ""}`}>
-    <CardContent className={`p-6 ${fill ? "flex-1 flex flex-col" : ""}`}>
+const Section = ({ icon: Icon, title, children, className }) => (
+  <Card className={`bg-card border-border ${className || ""}`}>
+    <CardContent className="p-6">
       <div className="flex items-center gap-3 mb-4">
         <div className="p-2 bg-primary/10 rounded-lg">
           <Icon className="size-5 text-primary" />
@@ -141,8 +139,10 @@ function SessionReportPage() {
           </Badge>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-5">
-          <Section icon={HistoryIcon} title="Code replay" className="lg:col-span-3" fill>
+        {/* ? items-start: each card keeps its own height, so a tall column next to it
+            ? leaves no empty space inside the card */}
+        <div className="grid gap-6 lg:grid-cols-5 lg:items-start">
+          <Section icon={HistoryIcon} title="Code replay" className="lg:col-span-3">
             {loadingReplay ? (
               <LoaderIcon className="size-6 animate-spin text-primary" />
             ) : (
@@ -171,7 +171,7 @@ function SessionReportPage() {
         </div>
 
         {isHost && (
-          <div className="grid gap-6 lg:grid-cols-5">
+          <div className="grid gap-6 lg:grid-cols-5 lg:items-start">
             <Section icon={ClipboardCheckIcon} title="Scorecard" className="lg:col-span-3">
               <ScorecardPanel
                 sessionId={id}
