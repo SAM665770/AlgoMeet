@@ -5,6 +5,13 @@ import { sessionApi } from "@/api/sessions";
 // ? shorter blips (a notification stealing focus for a moment) aren't reported
 const MIN_AWAY_MS = 1500;
 
+// ? the screen-share picker takes the page out of fullscreen and out of focus.
+// ? After a click on Share screen, that fullscreen exit isn't reported, and time
+// ? away from the window counts only past 30 s (so the picker can't hide a real
+// ? switch to another app)
+const SHARE_PICKER_WINDOW_MS = 5000;
+const SHARE_PICKER_GRACE_MS = 30000;
+
 const seconds = (ms) => `${Math.max(1, Math.round(ms / 1000))} s`;
 const AWAY_TEXT = { tab: "switched to another tab", window: "left the browser window" };
 
@@ -23,9 +30,12 @@ const useFocusMode = ({ enabled, isCandidate, call, sessionId, myUserId }) => {
   const [started, setStarted] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(() => !!document.fullscreenElement);
   const [fullscreenBlocked, setFullscreenBlocked] = useState(false);
+  const [leftForShare, setLeftForShare] = useState(false);
 
   const awaySince = useRef(null);
   const awayType = useRef("window");
+  const awayGrace = useRef(MIN_AWAY_MS);
+  const sharePickerUntil = useRef(0);
   const announceTimer = useRef(null);
   const latest = useRef({ call, sessionId });
   useEffect(() => {
@@ -45,6 +55,11 @@ const useFocusMode = ({ enabled, isCandidate, call, sessionId, myUserId }) => {
     sessionApi
       .addFocusEvent({ id: latest.current.sessionId, type, durationMs })
       .catch((error) => console.error("Saving focus event failed:", error));
+  }, []);
+
+  // ? called by the Share screen button, just before the browser's picker opens
+  const expectSharePicker = useCallback(() => {
+    sharePickerUntil.current = Date.now() + SHARE_PICKER_WINDOW_MS;
   }, []);
 
   const enterFullscreen = useCallback(async () => {
@@ -72,10 +87,12 @@ const useFocusMode = ({ enabled, isCandidate, call, sessionId, myUserId }) => {
       }
       awaySince.current = Date.now();
       awayType.current = document.hidden ? "tab" : "window";
+      awayGrace.current =
+        Date.now() < sharePickerUntil.current ? SHARE_PICKER_GRACE_MS : MIN_AWAY_MS;
       // ? tell the interviewer only if it lasts, not for a split-second blip
       announceTimer.current = setTimeout(
         () => alertInterviewer({ kind: "left", away: awayType.current }),
-        MIN_AWAY_MS,
+        awayGrace.current,
       );
     };
 
@@ -84,7 +101,7 @@ const useFocusMode = ({ enabled, isCandidate, call, sessionId, myUserId }) => {
       const durationMs = Date.now() - awaySince.current;
       awaySince.current = null;
       clearTimeout(announceTimer.current);
-      if (durationMs < MIN_AWAY_MS) return;
+      if (durationMs < awayGrace.current) return;
 
       save(awayType.current, durationMs);
       alertInterviewer({ kind: "returned", away: awayType.current, durationMs });
@@ -112,7 +129,12 @@ const useFocusMode = ({ enabled, isCandidate, call, sessionId, myUserId }) => {
     const onChange = () => {
       const now = !!document.fullscreenElement;
       setIsFullscreen(now);
+      if (now) setLeftForShare(false);
       if (!now && tracking && !fullscreenBlocked) {
+        if (Date.now() < sharePickerUntil.current) {
+          setLeftForShare(true);
+          return;
+        }
         save("fullscreen-exit");
         alertInterviewer({ kind: "fullscreen-exit" });
       }
@@ -152,7 +174,13 @@ const useFocusMode = ({ enabled, isCandidate, call, sessionId, myUserId }) => {
   const needsFullscreen =
     enabled && isCandidate && (!started || (!isFullscreen && !fullscreenBlocked));
 
-  return { needsFullscreen, hasStarted: started, enterFullscreen };
+  return {
+    needsFullscreen,
+    hasStarted: started,
+    leftForShare,
+    enterFullscreen,
+    expectSharePicker,
+  };
 };
 
 export default useFocusMode;

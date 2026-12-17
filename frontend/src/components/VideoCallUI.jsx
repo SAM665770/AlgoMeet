@@ -1,11 +1,19 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  CallControls,
   CallingState,
+  CancelCallButton,
   DefaultParticipantViewUI,
   hasScreenShare,
+  OwnCapability,
   ParticipantView,
+  ReactionsButton,
+  RecordCallButton,
+  Restricted,
+  ScreenShareButton,
+  SpeakingWhileMutedNotification,
+  ToggleAudioPublishingButton,
+  ToggleVideoPublishingButton,
   useCallStateHooks,
 } from "@stream-io/video-react-sdk";
 import {
@@ -31,7 +39,7 @@ import "@stream-io/video-react-sdk/dist/css/styles.css";
 import "stream-chat-react/dist/css/v2/index.css";
 
 // ! must be rendered inside <StreamVideo> and <StreamCall>: the hooks read that call
-function VideoCallUI({ chatClient, channel, onLeave }) {
+function VideoCallUI({ chatClient, channel, onLeave, onScreenShareClick }) {
   const navigate = useNavigate();
   const { theme } = useTheme();
   const { useCallCallingState, useParticipantCount, useParticipants } =
@@ -170,9 +178,34 @@ function VideoCallUI({ chatClient, channel, onLeave }) {
           </div>
         )}
 
+        {/* ? Stream's CallControls, button for button, so the Share screen click can
+            ? warn focus mode first: the browser's picker takes the page out of fullscreen */}
         <div className="rounded-lg border border-border bg-card p-3 flex flex-wrap justify-center">
-          {/* ? the session page decides what leaving means (host may end the session) */}
-          <CallControls onLeave={onLeave ?? (() => navigate("/dashboard"))} />
+          <div className="str-video__call-controls">
+            <Restricted requiredGrants={[OwnCapability.SEND_AUDIO]}>
+              <SpeakingWhileMutedNotification>
+                <ToggleAudioPublishingButton />
+              </SpeakingWhileMutedNotification>
+            </Restricted>
+            <Restricted requiredGrants={[OwnCapability.SEND_VIDEO]}>
+              <ToggleVideoPublishingButton />
+            </Restricted>
+            <Restricted requiredGrants={[OwnCapability.CREATE_REACTION]}>
+              <ReactionsButton />
+            </Restricted>
+            <Restricted requiredGrants={[OwnCapability.SCREENSHARE]}>
+              <span className="contents" onClickCapture={onScreenShareClick}>
+                <ScreenShareButton />
+              </span>
+            </Restricted>
+            <Restricted
+              requiredGrants={[OwnCapability.START_RECORD_CALL, OwnCapability.STOP_RECORD_CALL]}
+            >
+              <RecordCallButton />
+            </Restricted>
+            {/* ? the session page decides what leaving means (host may end the session) */}
+            <CancelCallButton onLeave={onLeave ?? (() => navigate("/dashboard"))} />
+          </div>
         </div>
       </div>
     </div>
